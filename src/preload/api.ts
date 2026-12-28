@@ -55,6 +55,31 @@ const apiImpl: HayatApi = {
   addTaskDependency: (input) => invoke(IPC_CHANNELS.TASKS_ADD_DEPENDENCY, input),
   removeTaskDependency: (input) => invoke(IPC_CHANNELS.TASKS_REMOVE_DEPENDENCY, input),
   deleteTask: (id) => invoke(IPC_CHANNELS.TASKS_DELETE, { id }),
+
+  getPlannerOverview: (input) => invoke(IPC_CHANNELS.PLANNER_GET_OVERVIEW, input),
+  setAvailabilityRule: (input) => invoke(IPC_CHANNELS.PLANNER_SET_AVAILABILITY_RULE, input),
+  createCalendarEvent: (input) => invoke(IPC_CHANNELS.PLANNER_CREATE_EVENT, input),
+  deleteCalendarEvent: (id) => invoke(IPC_CHANNELS.PLANNER_DELETE_EVENT, { id }),
+  createTimeBlock: (input) => invoke(IPC_CHANNELS.PLANNER_CREATE_TIME_BLOCK, input),
+  updateTimeBlock: (input) => invoke(IPC_CHANNELS.PLANNER_UPDATE_TIME_BLOCK, input),
+  deleteTimeBlock: (id) => invoke(IPC_CHANNELS.PLANNER_DELETE_TIME_BLOCK, { id }),
+  generatePlanProposal: (input) => invoke(IPC_CHANNELS.PLANNER_GENERATE_PROPOSAL, input),
+  applyPlanProposal: (input) => invoke(IPC_CHANNELS.PLANNER_APPLY_PROPOSAL, input),
+
+  getFocusState: (input = {}) => invoke(IPC_CHANNELS.FOCUS_GET_STATE, input),
+  startFocusSession: (input = {}) => invoke(IPC_CHANNELS.FOCUS_START, input),
+  pauseFocusSession: (sessionId) => invoke(IPC_CHANNELS.FOCUS_PAUSE, { sessionId }),
+  resumeFocusSession: (sessionId) => invoke(IPC_CHANNELS.FOCUS_RESUME, { sessionId }),
+  stopFocusSession: (input) => invoke(IPC_CHANNELS.FOCUS_STOP, input),
+  logFocusInterruption: (input) => invoke(IPC_CHANNELS.FOCUS_LOG_INTERRUPTION, input),
+
+  listHabits: (input = {}) => invoke(IPC_CHANNELS.HABITS_LIST, input),
+  createHabit: (input) => invoke(IPC_CHANNELS.HABITS_CREATE, input),
+  updateHabit: (input) => invoke(IPC_CHANNELS.HABITS_UPDATE, input),
+  logHabit: (input) => invoke(IPC_CHANNELS.HABITS_LOG, input),
+  createRoutine: (input) => invoke(IPC_CHANNELS.ROUTINES_CREATE, input),
+  updateRoutine: (input) => invoke(IPC_CHANNELS.ROUTINES_UPDATE, input),
+  deleteRoutine: (id) => invoke(IPC_CHANNELS.ROUTINES_DELETE, { id }),
 };
 
 export const hayatApi: HayatApi = Object.freeze(apiImpl);

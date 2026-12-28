@@ -44,11 +44,52 @@ import {
   TasksPostponeRequestSchema,
   TasksUpdateRequestSchema,
 } from './contracts/tasks';
+import {
+  AvailabilityRuleSchema,
+  CalendarEventSchema,
+  PlannerApplyProposalRequestSchema,
+  PlannerApplyProposalResponseSchema,
+  PlannerCreateEventRequestSchema,
+  PlannerCreateTimeBlockRequestSchema,
+  PlannerDeleteEventRequestSchema,
+  PlannerDeleteTimeBlockRequestSchema,
+  PlannerGenerateProposalRequestSchema,
+  PlannerOverviewRequestSchema,
+  PlannerOverviewResponseSchema,
+  PlannerProposalResponseSchema,
+  PlannerSetAvailabilityRuleRequestSchema,
+  PlannerUpdateTimeBlockRequestSchema,
+  TimeBlockDetailSchema,
+} from './contracts/planner';
+import {
+  FocusListRequestSchema,
+  FocusLogInterruptionRequestSchema,
+  FocusSessionDetailSchema,
+  FocusSessionIdRequestSchema,
+  FocusStartRequestSchema,
+  FocusStateResponseSchema,
+  FocusStopRequestSchema,
+} from './contracts/focus';
+import {
+  HabitDetailSchema,
+  HabitsCreateRequestSchema,
+  HabitsListRequestSchema,
+  HabitsListResponseSchema,
+  HabitsLogRequestSchema,
+  HabitsUpdateRequestSchema,
+  RoutineDetailSchema,
+  RoutinesCreateRequestSchema,
+  RoutinesDeleteRequestSchema,
+  RoutinesUpdateRequestSchema,
+} from './contracts/habits';
 
 export * from './contracts/life';
 export * from './contracts/goals';
 export * from './contracts/projects';
 export * from './contracts/tasks';
+export * from './contracts/planner';
+export * from './contracts/focus';
+export * from './contracts/habits';
 
 export const ThemeSchema = z.enum(['light', 'dark', 'system']);
 export type Theme = z.infer<typeof ThemeSchema>;
@@ -228,6 +269,97 @@ export const IPC_CONTRACTS = {
   },
   [IPC_CHANNELS.TASKS_DELETE]: {
     request: TasksDeleteRequestSchema,
+    response: DeletedResponseSchema,
+  },
+
+  [IPC_CHANNELS.PLANNER_GET_OVERVIEW]: {
+    request: PlannerOverviewRequestSchema,
+    response: PlannerOverviewResponseSchema,
+  },
+  [IPC_CHANNELS.PLANNER_SET_AVAILABILITY_RULE]: {
+    request: PlannerSetAvailabilityRuleRequestSchema,
+    response: AvailabilityRuleSchema,
+  },
+  [IPC_CHANNELS.PLANNER_CREATE_EVENT]: {
+    request: PlannerCreateEventRequestSchema,
+    response: CalendarEventSchema,
+  },
+  [IPC_CHANNELS.PLANNER_DELETE_EVENT]: {
+    request: PlannerDeleteEventRequestSchema,
+    response: DeletedResponseSchema,
+  },
+  [IPC_CHANNELS.PLANNER_CREATE_TIME_BLOCK]: {
+    request: PlannerCreateTimeBlockRequestSchema,
+    response: TimeBlockDetailSchema,
+  },
+  [IPC_CHANNELS.PLANNER_UPDATE_TIME_BLOCK]: {
+    request: PlannerUpdateTimeBlockRequestSchema,
+    response: TimeBlockDetailSchema,
+  },
+  [IPC_CHANNELS.PLANNER_DELETE_TIME_BLOCK]: {
+    request: PlannerDeleteTimeBlockRequestSchema,
+    response: DeletedResponseSchema,
+  },
+  [IPC_CHANNELS.PLANNER_GENERATE_PROPOSAL]: {
+    request: PlannerGenerateProposalRequestSchema,
+    response: PlannerProposalResponseSchema,
+  },
+  [IPC_CHANNELS.PLANNER_APPLY_PROPOSAL]: {
+    request: PlannerApplyProposalRequestSchema,
+    response: PlannerApplyProposalResponseSchema,
+  },
+
+  [IPC_CHANNELS.FOCUS_GET_STATE]: {
+    request: FocusListRequestSchema,
+    response: FocusStateResponseSchema,
+  },
+  [IPC_CHANNELS.FOCUS_START]: {
+    request: FocusStartRequestSchema,
+    response: FocusSessionDetailSchema,
+  },
+  [IPC_CHANNELS.FOCUS_PAUSE]: {
+    request: FocusSessionIdRequestSchema,
+    response: FocusSessionDetailSchema,
+  },
+  [IPC_CHANNELS.FOCUS_RESUME]: {
+    request: FocusSessionIdRequestSchema,
+    response: FocusSessionDetailSchema,
+  },
+  [IPC_CHANNELS.FOCUS_STOP]: {
+    request: FocusStopRequestSchema,
+    response: FocusSessionDetailSchema,
+  },
+  [IPC_CHANNELS.FOCUS_LOG_INTERRUPTION]: {
+    request: FocusLogInterruptionRequestSchema,
+    response: FocusSessionDetailSchema,
+  },
+
+  [IPC_CHANNELS.HABITS_LIST]: {
+    request: HabitsListRequestSchema,
+    response: HabitsListResponseSchema,
+  },
+  [IPC_CHANNELS.HABITS_CREATE]: {
+    request: HabitsCreateRequestSchema,
+    response: HabitDetailSchema,
+  },
+  [IPC_CHANNELS.HABITS_UPDATE]: {
+    request: HabitsUpdateRequestSchema,
+    response: HabitDetailSchema,
+  },
+  [IPC_CHANNELS.HABITS_LOG]: {
+    request: HabitsLogRequestSchema,
+    response: HabitDetailSchema,
+  },
+  [IPC_CHANNELS.ROUTINES_CREATE]: {
+    request: RoutinesCreateRequestSchema,
+    response: RoutineDetailSchema,
+  },
+  [IPC_CHANNELS.ROUTINES_UPDATE]: {
+    request: RoutinesUpdateRequestSchema,
+    response: RoutineDetailSchema,
+  },
+  [IPC_CHANNELS.ROUTINES_DELETE]: {
+    request: RoutinesDeleteRequestSchema,
     response: DeletedResponseSchema,
   },
 } as const;

@@ -6,7 +6,7 @@ import { _electron as electron, expect, test } from '@playwright/test';
 
 const npmCmd = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'cmd.exe');
 
-test.describe('HAYAT foundation & P1 E2E', () => {
+test.describe('HAYAT foundation, P1 & P2 E2E', () => {
   let userDataDir: string;
 
   test.beforeAll(() => {
@@ -24,7 +24,7 @@ test.describe('HAYAT foundation & P1 E2E', () => {
     rmSync(userDataDir, { recursive: true, force: true });
   });
 
-  test('verifies preload isolation, settings/backup restore, and P1 life-to-task workflow', async () => {
+  test('verifies preload isolation, P1/P2 workflows, and settings/backup restore', async () => {
     const launchEnv: Record<string, string | undefined> = {
       ...process.env,
       HAYAT_USER_DATA_DIR: userDataDir,
@@ -53,29 +53,35 @@ test.describe('HAYAT foundation & P1 E2E', () => {
           ipcRendererExposed: 'ipcRenderer' in globalRef,
           requireExposed: 'require' in globalRef,
           hasCreateLifeArea: typeof api?.createLifeArea === 'function',
-          hasCreateTask: typeof api?.createTask === 'function',
+          hasCreateTimeBlock: typeof api?.createTimeBlock === 'function',
+          hasStartFocusSession: typeof api?.startFocusSession === 'function',
+          hasCreateHabit: typeof api?.createHabit === 'function',
         };
       });
       expect(preload.ipcRendererExposed).toBe(false);
       expect(preload.requireExposed).toBe(false);
       expect(preload.hasCreateLifeArea).toBe(true);
-      expect(preload.hasCreateTask).toBe(true);
+      expect(preload.hasCreateTimeBlock).toBe(true);
+      expect(preload.hasStartFocusSession).toBe(true);
+      expect(preload.hasCreateHabit).toBe(true);
+
+      const nav = page.getByRole('navigation');
 
       // P1 flow: Life Area -> Goal + Milestone -> Project -> Task
-      await page.getByRole('button', { name: 'My Life' }).click();
+      await nav.getByRole('button', { name: 'My Life' }).click();
       await page.getByLabel('Name').fill('Career');
       await page.getByRole('button', { name: 'Create life area' }).click();
       await expect(page.getByText('Life area created.')).toBeVisible();
 
-      await page.getByRole('button', { name: 'Goals & Projects' }).click();
+      await nav.getByRole('button', { name: 'Goals & Projects' }).click();
       await page.getByLabel('Goal Title').fill('Ship HAYAT MVP');
       await page.getByRole('button', { name: 'Create goal' }).click();
       await expect(page.getByText('Goal created.')).toBeVisible();
 
-      await page.getByLabel('New milestone for Ship HAYAT MVP').fill('Complete P1');
+      await page.getByLabel('New milestone for Ship HAYAT MVP').fill('Complete P2');
       await page.getByRole('button', { name: 'Add', exact: true }).click();
       await expect(page.getByText('Milestone added.')).toBeVisible();
-      await page.getByRole('button', { name: 'Complete P1', exact: true }).click();
+      await page.getByRole('button', { name: 'Complete P2', exact: true }).click();
       await expect(page.getByText('Milestone updated.')).toBeVisible();
 
       await page.getByRole('button', { name: /^Projects/ }).click();
@@ -84,23 +90,42 @@ test.describe('HAYAT foundation & P1 E2E', () => {
       await page.getByRole('button', { name: 'Create project' }).click();
       await expect(page.getByText('Project created.')).toBeVisible();
 
-      await page.getByRole('button', { name: 'Tasks & Inbox' }).click();
-      await page.getByLabel('Title').fill('Verify P1 E2E');
+      await nav.getByRole('button', { name: 'Tasks & Inbox' }).click();
+      await page.getByLabel('Title').fill('Verify P2 E2E');
       await page.getByLabel('Destination').selectOption('pending');
       await page.getByLabel('Project').selectOption({ label: 'HAYAT Desktop' });
       await page.getByRole('button', { name: 'Add task' }).click();
       await expect(page.getByText('Task saved.')).toBeVisible();
 
-      // Settings: verify intact DB, theme persistence, and backup/restore
-      await page.getByRole('button', { name: 'Settings', exact: true }).click();
+      // P2 flow: Planner -> Habits -> Focus
+      await nav.getByRole('button', { name: 'Planner' }).click();
+      await page.getByLabel('Link Task (optional)').selectOption({ label: 'Verify P2 E2E' });
+      await page.getByRole('button', { name: 'Add time block' }).click();
+      await expect(page.getByText('Time block scheduled.')).toBeVisible();
+
+      await nav.getByRole('button', { name: 'Habits & Routines' }).click();
+      await page.getByLabel('Habit Name').fill('Daily Review');
+      await page.getByRole('button', { name: 'Create habit' }).click();
+      await expect(page.getByText('Habit created.')).toBeVisible();
+      await page.getByRole('button', { name: 'Complete Today' }).click();
+      await expect(page.getByText('Habit logged.')).toBeVisible();
+
+      await nav.getByRole('button', { name: 'Focus & Execution' }).click();
+      await page.getByRole('button', { name: 'Start focus session' }).click();
+      await expect(page.getByText('Focus session started.')).toBeVisible();
+      await page.getByRole('button', { name: 'Complete', exact: true }).click();
+      await expect(page.getByText('Focus session recorded.')).toBeVisible();
+
+      // Settings: verify intact DB (3 migrations), theme persistence, and backup/restore
+      await nav.getByRole('button', { name: 'Settings' }).click();
       await expect(page.getByText('HAYAT 0.1.0')).toBeVisible();
       await expect(page.getByText('ok', { exact: true })).toBeVisible();
-      await expect(page.getByText('2', { exact: true })).toBeVisible();
+      await expect(page.getByText('3', { exact: true })).toBeVisible();
 
       await page.getByRole('button', { name: 'dark', exact: true }).click();
       await expect(page.getByText('Theme preference saved.')).toBeVisible();
 
-      const backupPath = join(userDataDir, 'p1-backup.db');
+      const backupPath = join(userDataDir, 'p2-backup.db');
       await page.getByLabel('Backup destination path').fill(backupPath);
       await page.getByRole('button', { name: 'Create backup' }).click();
       await expect(page.getByText(/Backup created/)).toBeVisible();

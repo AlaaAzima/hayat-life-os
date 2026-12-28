@@ -3,12 +3,17 @@ import {
   ThemeSchema,
   type AppSystemStatus,
   type BackupCreateResponse,
+  type FocusStateResponse,
   type GoalDetail,
+  type HabitDetail,
   type IpcRequest,
   type LifeAreaSummary,
   type LifeVision,
   type OverviewSummary,
+  type PlannerOverview,
+  type PlannerProposal,
   type ProjectDetail,
+  type RoutineDetail,
   type TaskDetail,
   type TaskTag,
   type TaskViewFilter,
@@ -17,13 +22,24 @@ import {
 import type { IPC_CHANNELS } from '@shared/ipc/channels';
 import { getHayatApi } from '@/lib/ipc';
 
-export type NavSection = 'command' | 'life' | 'goals' | 'tasks' | 'settings';
+export type NavSection =
+  'command' | 'life' | 'goals' | 'planner' | 'tasks' | 'habits' | 'focus' | 'settings';
+
+function getTodayIso(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
 
 interface HayatState {
   activeSection: NavSection;
   sidebarCollapsed: boolean;
   taskView: TaskViewFilter;
   taskSearch: string;
+  plannerStartDate: string;
+  plannerDays: number;
   loading: boolean;
   busy: boolean;
   error: string | null;
@@ -42,16 +58,27 @@ interface HayatState {
   projects: ProjectDetail[];
   includeArchivedProjects: boolean;
   tasks: TaskDetail[];
+  allTasks: TaskDetail[];
   tags: TaskTag[];
+
+  planner: PlannerOverview | null;
+  planProposal: PlannerProposal | null;
+  focus: FocusStateResponse | null;
+  habits: HabitDetail[];
+  routines: RoutineDetail[];
+  includeArchivedHabits: boolean;
 
   setActiveSection: (section: NavSection) => void;
   toggleSidebar: () => void;
   setTaskView: (view: TaskViewFilter) => void;
   setTaskSearch: (search: string) => void;
+  setPlannerWindow: (startDate: string, days: number) => Promise<void>;
   setIncludeArchivedAreas: (value: boolean) => Promise<void>;
   setIncludeArchivedGoals: (value: boolean) => Promise<void>;
   setIncludeArchivedProjects: (value: boolean) => Promise<void>;
+  setIncludeArchivedHabits: (value: boolean) => Promise<void>;
   clearFeedback: () => void;
+  clearPlanProposal: () => void;
 
   loadAll: () => Promise<void>;
   refreshWorkspaceData: () => Promise<void>;
@@ -96,6 +123,38 @@ interface HayatState {
     input: IpcRequest<typeof IPC_CHANNELS.TASKS_REMOVE_DEPENDENCY>,
   ) => Promise<boolean>;
   deleteTask: (id: string) => Promise<boolean>;
+
+  setAvailabilityRule: (
+    input: IpcRequest<typeof IPC_CHANNELS.PLANNER_SET_AVAILABILITY_RULE>,
+  ) => Promise<boolean>;
+  createCalendarEvent: (
+    input: IpcRequest<typeof IPC_CHANNELS.PLANNER_CREATE_EVENT>,
+  ) => Promise<boolean>;
+  deleteCalendarEvent: (id: string) => Promise<boolean>;
+  createTimeBlock: (
+    input: IpcRequest<typeof IPC_CHANNELS.PLANNER_CREATE_TIME_BLOCK>,
+  ) => Promise<boolean>;
+  updateTimeBlock: (
+    input: IpcRequest<typeof IPC_CHANNELS.PLANNER_UPDATE_TIME_BLOCK>,
+  ) => Promise<boolean>;
+  deleteTimeBlock: (id: string) => Promise<boolean>;
+  generatePlanProposal: () => Promise<boolean>;
+  applyPlanProposal: () => Promise<boolean>;
+
+  startFocusSession: (input?: IpcRequest<typeof IPC_CHANNELS.FOCUS_START>) => Promise<boolean>;
+  pauseFocusSession: (sessionId: string) => Promise<boolean>;
+  resumeFocusSession: (sessionId: string) => Promise<boolean>;
+  stopFocusSession: (input: IpcRequest<typeof IPC_CHANNELS.FOCUS_STOP>) => Promise<boolean>;
+  logFocusInterruption: (
+    input: IpcRequest<typeof IPC_CHANNELS.FOCUS_LOG_INTERRUPTION>,
+  ) => Promise<boolean>;
+
+  createHabit: (input: IpcRequest<typeof IPC_CHANNELS.HABITS_CREATE>) => Promise<boolean>;
+  updateHabit: (input: IpcRequest<typeof IPC_CHANNELS.HABITS_UPDATE>) => Promise<boolean>;
+  logHabit: (input: IpcRequest<typeof IPC_CHANNELS.HABITS_LOG>) => Promise<boolean>;
+  createRoutine: (input: IpcRequest<typeof IPC_CHANNELS.ROUTINES_CREATE>) => Promise<boolean>;
+  updateRoutine: (input: IpcRequest<typeof IPC_CHANNELS.ROUTINES_UPDATE>) => Promise<boolean>;
+  deleteRoutine: (id: string) => Promise<boolean>;
 }
 
 function formatError(error: { code: string; message: string }): string {
@@ -106,7 +165,18 @@ export const useHayatStore = create<HayatState>((set, get) => {
   async function fetchDomainState(): Promise<void> {
     const api = getHayatApi();
     const state = get();
-    const [overviewRes, areasRes, visionsRes, goalsRes, projectsRes, tasksRes] = await Promise.all([
+    const [
+      overviewRes,
+      areasRes,
+      visionsRes,
+      goalsRes,
+      projectsRes,
+      tasksRes,
+      allTasksRes,
+      plannerRes,
+      focusRes,
+      habitsRes,
+    ] = await Promise.all([
       api.getOverview(),
       api.listLifeAreas({ includeArchived: state.includeArchivedAreas }),
       api.listLifeVisions(),
@@ -116,11 +186,27 @@ export const useHayatStore = create<HayatState>((set, get) => {
         view: state.taskView,
         ...(state.taskSearch.trim() ? { search: state.taskSearch.trim() } : {}),
       }),
+      api.listTasks({ view: 'all' }),
+      api.getPlannerOverview({
+        startDate: state.plannerStartDate,
+        days: state.plannerDays,
+      }),
+      api.getFocusState(),
+      api.listHabits({ includeArchived: state.includeArchivedHabits }),
     ]);
 
-    const firstFailure = [overviewRes, areasRes, visionsRes, goalsRes, projectsRes, tasksRes].find(
-      (r) => !r.ok,
-    );
+    const firstFailure = [
+      overviewRes,
+      areasRes,
+      visionsRes,
+      goalsRes,
+      projectsRes,
+      tasksRes,
+      allTasksRes,
+      plannerRes,
+      focusRes,
+      habitsRes,
+    ].find((r) => !r.ok);
     if (firstFailure && !firstFailure.ok) {
       set({ error: formatError(firstFailure.error) });
       return;
@@ -132,7 +218,11 @@ export const useHayatStore = create<HayatState>((set, get) => {
       visionsRes.ok &&
       goalsRes.ok &&
       projectsRes.ok &&
-      tasksRes.ok
+      tasksRes.ok &&
+      allTasksRes.ok &&
+      plannerRes.ok &&
+      focusRes.ok &&
+      habitsRes.ok
     ) {
       set({
         overview: overviewRes.data,
@@ -141,7 +231,12 @@ export const useHayatStore = create<HayatState>((set, get) => {
         goals: goalsRes.data.goals,
         projects: projectsRes.data.projects,
         tasks: tasksRes.data.tasks,
+        allTasks: allTasksRes.data.tasks,
         tags: tasksRes.data.tags,
+        planner: plannerRes.data,
+        focus: focusRes.data,
+        habits: habitsRes.data.habits,
+        routines: habitsRes.data.routines,
       });
     }
   }
@@ -176,6 +271,8 @@ export const useHayatStore = create<HayatState>((set, get) => {
     sidebarCollapsed: false,
     taskView: 'inbox',
     taskSearch: '',
+    plannerStartDate: getTodayIso(),
+    plannerDays: 7,
     loading: true,
     busy: false,
     error: null,
@@ -194,7 +291,15 @@ export const useHayatStore = create<HayatState>((set, get) => {
     projects: [],
     includeArchivedProjects: false,
     tasks: [],
+    allTasks: [],
     tags: [],
+
+    planner: null,
+    planProposal: null,
+    focus: null,
+    habits: [],
+    routines: [],
+    includeArchivedHabits: false,
 
     setActiveSection: (activeSection) => set({ activeSection }),
     toggleSidebar: () => set((state) => ({ sidebarCollapsed: !state.sidebarCollapsed })),
@@ -205,6 +310,10 @@ export const useHayatStore = create<HayatState>((set, get) => {
     setTaskSearch: (taskSearch) => {
       set({ taskSearch });
       void get().refreshWorkspaceData();
+    },
+    setPlannerWindow: async (plannerStartDate, plannerDays) => {
+      set({ plannerStartDate, plannerDays, planProposal: null });
+      await get().refreshWorkspaceData();
     },
     setIncludeArchivedAreas: async (value) => {
       set({ includeArchivedAreas: value });
@@ -218,7 +327,12 @@ export const useHayatStore = create<HayatState>((set, get) => {
       set({ includeArchivedProjects: value });
       await get().refreshWorkspaceData();
     },
+    setIncludeArchivedHabits: async (value) => {
+      set({ includeArchivedHabits: value });
+      await get().refreshWorkspaceData();
+    },
     clearFeedback: () => set({ error: null, notice: null }),
+    clearPlanProposal: () => set({ planProposal: null }),
 
     loadAll: async () => {
       set({ loading: true, error: null, notice: null });
@@ -367,5 +481,89 @@ export const useHayatStore = create<HayatState>((set, get) => {
     removeTaskDependency: (input) =>
       runMutation(() => getHayatApi().removeTaskDependency(input), 'Dependency removed.'),
     deleteTask: (id) => runMutation(() => getHayatApi().deleteTask(id), 'Task deleted.'),
+
+    setAvailabilityRule: (input) =>
+      runMutation(() => getHayatApi().setAvailabilityRule(input), 'Availability rule updated.'),
+    createCalendarEvent: (input) =>
+      runMutation(() => getHayatApi().createCalendarEvent(input), 'Fixed commitment added.'),
+    deleteCalendarEvent: (id) =>
+      runMutation(() => getHayatApi().deleteCalendarEvent(id), 'Fixed commitment removed.'),
+    createTimeBlock: (input) =>
+      runMutation(() => getHayatApi().createTimeBlock(input), 'Time block scheduled.'),
+    updateTimeBlock: (input) =>
+      runMutation(() => getHayatApi().updateTimeBlock(input), 'Time block updated.'),
+    deleteTimeBlock: (id) =>
+      runMutation(() => getHayatApi().deleteTimeBlock(id), 'Time block removed.'),
+
+    generatePlanProposal: async () => {
+      set({ busy: true, error: null, notice: null });
+      try {
+        const { plannerStartDate, plannerDays } = get();
+        const result = await getHayatApi().generatePlanProposal({
+          startDate: plannerStartDate,
+          days: plannerDays,
+        });
+        if (!result.ok) {
+          set({ busy: false, error: formatError(result.error) });
+          return false;
+        }
+        set({
+          busy: false,
+          planProposal: result.data,
+          notice: `Generated schedule proposal (${result.data.proposedBlocks.length} blocks). Review and approve to save.`,
+        });
+        return true;
+      } catch (error) {
+        set({
+          busy: false,
+          error: error instanceof Error ? error.message : 'Unable to generate schedule proposal.',
+        });
+        return false;
+      }
+    },
+
+    applyPlanProposal: async () => {
+      const proposal = get().planProposal;
+      if (!proposal) {
+        return false;
+      }
+      const ok = await runMutation(
+        () =>
+          getHayatApi().applyPlanProposal({
+            approve: true,
+            blocks: proposal.proposedBlocks.map((b) => ({
+              taskId: b.taskId,
+              title: b.title,
+              startAt: b.startAt,
+              endAt: b.endAt,
+            })),
+          }),
+        'Approved schedule proposal applied.',
+      );
+      if (ok) {
+        set({ planProposal: null });
+      }
+      return ok;
+    },
+
+    startFocusSession: (input = {}) =>
+      runMutation(() => getHayatApi().startFocusSession(input), 'Focus session started.'),
+    pauseFocusSession: (sessionId) =>
+      runMutation(() => getHayatApi().pauseFocusSession(sessionId), 'Focus session paused.'),
+    resumeFocusSession: (sessionId) =>
+      runMutation(() => getHayatApi().resumeFocusSession(sessionId), 'Focus session resumed.'),
+    stopFocusSession: (input) =>
+      runMutation(() => getHayatApi().stopFocusSession(input), 'Focus session recorded.'),
+    logFocusInterruption: (input) =>
+      runMutation(() => getHayatApi().logFocusInterruption(input), 'Interruption logged.'),
+
+    createHabit: (input) => runMutation(() => getHayatApi().createHabit(input), 'Habit created.'),
+    updateHabit: (input) => runMutation(() => getHayatApi().updateHabit(input), 'Habit updated.'),
+    logHabit: (input) => runMutation(() => getHayatApi().logHabit(input), 'Habit logged.'),
+    createRoutine: (input) =>
+      runMutation(() => getHayatApi().createRoutine(input), 'Routine created.'),
+    updateRoutine: (input) =>
+      runMutation(() => getHayatApi().updateRoutine(input), 'Routine updated.'),
+    deleteRoutine: (id) => runMutation(() => getHayatApi().deleteRoutine(id), 'Routine deleted.'),
   };
 });

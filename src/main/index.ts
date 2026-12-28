@@ -7,16 +7,22 @@ import { DatabaseHandle } from './db/connection';
 import { AppError, mapUnknownError } from './db/errors';
 import { applyMigrations, resolveMigrationsFolder } from './db/migrate';
 import { registerIpcHandlers, type IpcServiceHandlers } from './ipc/register';
+import { FocusRepository } from './repositories/focus.repository';
 import { GoalsRepository } from './repositories/goals.repository';
+import { HabitsRepository } from './repositories/habits.repository';
 import { LifeRepository } from './repositories/life.repository';
+import { PlannerRepository } from './repositories/planner.repository';
 import { ProjectsRepository } from './repositories/projects.repository';
 import { SettingsRepository } from './repositories/settings.repository';
 import { SystemStatusRepository } from './repositories/system-status.repository';
 import { TasksRepository } from './repositories/tasks.repository';
 import { AppStatusService } from './services/app-status.service';
+import { FocusService } from './services/focus.service';
 import { GoalsService } from './services/goals.service';
+import { HabitsService } from './services/habits.service';
 import { LifeService } from './services/life.service';
 import { OverviewService } from './services/overview.service';
+import { PlannerService } from './services/planner.service';
 import { ProjectsService } from './services/projects.service';
 import { SettingsService } from './services/settings.service';
 import { TasksService } from './services/tasks.service';
@@ -90,6 +96,9 @@ if (!app.requestSingleInstanceLock()) {
       const goalsRepository = new GoalsRepository(handle);
       const projectsRepository = new ProjectsRepository(handle);
       const tasksRepository = new TasksRepository(handle);
+      const plannerRepository = new PlannerRepository(handle);
+      const focusRepository = new FocusRepository(handle);
+      const habitsRepository = new HabitsRepository(handle);
 
       const lifeService = new LifeService(lifeRepository, goalsRepository, tasksRepository);
       const goalsService = new GoalsService(goalsRepository, lifeRepository);
@@ -99,11 +108,19 @@ if (!app.requestSingleInstanceLock()) {
         tasksRepository,
       );
       const tasksService = new TasksService(tasksRepository, lifeRepository, projectsRepository);
+      const plannerService = new PlannerService(plannerRepository, tasksRepository);
+      plannerService.initializeDefaults();
+      const focusService = new FocusService(focusRepository, tasksRepository);
+      const habitsService = new HabitsService(habitsRepository, lifeRepository);
+
       const overviewService = new OverviewService(
         lifeService,
         goalsService,
         projectsService,
         tasksService,
+        plannerService,
+        focusService,
+        habitsService,
       );
 
       const services: IpcServiceHandlers = {
@@ -147,6 +164,32 @@ if (!app.requestSingleInstanceLock()) {
         [IPC_CHANNELS.TASKS_ADD_DEPENDENCY]: (input) => tasksService.addDependency(input),
         [IPC_CHANNELS.TASKS_REMOVE_DEPENDENCY]: (input) => tasksService.removeDependency(input),
         [IPC_CHANNELS.TASKS_DELETE]: ({ id }) => tasksService.deleteTask(id),
+
+        [IPC_CHANNELS.PLANNER_GET_OVERVIEW]: (input) => plannerService.getOverview(input),
+        [IPC_CHANNELS.PLANNER_SET_AVAILABILITY_RULE]: (input) =>
+          plannerService.setAvailabilityRule(input),
+        [IPC_CHANNELS.PLANNER_CREATE_EVENT]: (input) => plannerService.createCalendarEvent(input),
+        [IPC_CHANNELS.PLANNER_DELETE_EVENT]: ({ id }) => plannerService.deleteCalendarEvent(id),
+        [IPC_CHANNELS.PLANNER_CREATE_TIME_BLOCK]: (input) => plannerService.createTimeBlock(input),
+        [IPC_CHANNELS.PLANNER_UPDATE_TIME_BLOCK]: (input) => plannerService.updateTimeBlock(input),
+        [IPC_CHANNELS.PLANNER_DELETE_TIME_BLOCK]: ({ id }) => plannerService.deleteTimeBlock(id),
+        [IPC_CHANNELS.PLANNER_GENERATE_PROPOSAL]: (input) => plannerService.generateProposal(input),
+        [IPC_CHANNELS.PLANNER_APPLY_PROPOSAL]: (input) => plannerService.applyProposal(input),
+
+        [IPC_CHANNELS.FOCUS_GET_STATE]: (input) => focusService.getState(input),
+        [IPC_CHANNELS.FOCUS_START]: (input) => focusService.startSession(input),
+        [IPC_CHANNELS.FOCUS_PAUSE]: ({ sessionId }) => focusService.pauseSession(sessionId),
+        [IPC_CHANNELS.FOCUS_RESUME]: ({ sessionId }) => focusService.resumeSession(sessionId),
+        [IPC_CHANNELS.FOCUS_STOP]: (input) => focusService.stopSession(input),
+        [IPC_CHANNELS.FOCUS_LOG_INTERRUPTION]: (input) => focusService.logInterruption(input),
+
+        [IPC_CHANNELS.HABITS_LIST]: (input) => habitsService.listHabits(input),
+        [IPC_CHANNELS.HABITS_CREATE]: (input) => habitsService.createHabit(input),
+        [IPC_CHANNELS.HABITS_UPDATE]: (input) => habitsService.updateHabit(input),
+        [IPC_CHANNELS.HABITS_LOG]: (input) => habitsService.logHabit(input),
+        [IPC_CHANNELS.ROUTINES_CREATE]: (input) => habitsService.createRoutine(input),
+        [IPC_CHANNELS.ROUTINES_UPDATE]: (input) => habitsService.updateRoutine(input),
+        [IPC_CHANNELS.ROUTINES_DELETE]: ({ id }) => habitsService.deleteRoutine(id),
       };
 
       registerIpcHandlers(services, policy);

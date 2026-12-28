@@ -1,11 +1,13 @@
 import {
   AlertTriangle,
   ArrowRight,
+  Calendar,
   CheckCircle2,
   Compass,
-  FolderKanban,
+  Flame,
   Inbox,
   Target,
+  Timer,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -15,7 +17,8 @@ import { ProgressBar } from '@/components/ui/progress';
 import { useHayatStore } from '@/hooks/useHayatStore';
 
 export function CommandCenterView(): React.JSX.Element {
-  const { overview, loading, setActiveSection, setTaskView, updateTask } = useHayatStore();
+  const { overview, loading, setActiveSection, setTaskView, updateTask, logHabit } =
+    useHayatStore();
 
   if (loading && !overview) {
     return (
@@ -36,7 +39,17 @@ export function CommandCenterView(): React.JSX.Element {
     );
   }
 
-  const { counts, lifeAreas, activeGoals, activeProjects, overdueTasks, upcomingTasks } = overview;
+  const {
+    todayDate,
+    counts,
+    lifeAreas,
+    activeGoals,
+    activeProjects,
+    overdueTasks,
+    todayTimeBlocks,
+    todayHabits,
+    activeFocusSession,
+  } = overview;
 
   return (
     <div className="flex flex-col gap-6">
@@ -44,15 +57,16 @@ export function CommandCenterView(): React.JSX.Element {
         <div>
           <h1 className="text-3xl font-semibold tracking-tight">Command Center</h1>
           <p className="text-sm text-muted-foreground">
-            Unified overview of your life areas, goals, projects, and active tasks.
+            Unified overview for {todayDate} across life areas, schedule, focus, and habits.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" size="sm" onClick={() => setActiveSection('life')}>
-            Manage Life Areas
+          <Button variant="outline" size="sm" onClick={() => setActiveSection('planner')}>
+            Open Planner
           </Button>
-          <Button size="sm" onClick={() => setActiveSection('tasks')}>
-            Open Tasks & Inbox
+          <Button size="sm" onClick={() => setActiveSection('focus')}>
+            <Timer className="h-4 w-4" />
+            {activeFocusSession ? 'Resume Focus' : 'Start Focus'}
           </Button>
         </div>
       </div>
@@ -64,52 +78,62 @@ export function CommandCenterView(): React.JSX.Element {
         <Card>
           <CardHeader className="pb-2">
             <CardDescription className="flex items-center gap-2">
-              <Compass className="h-4 w-4 text-primary" />
-              Active Life Areas
+              <Calendar className="h-4 w-4 text-primary" />
+              Today Planned / Available
             </CardDescription>
-            <CardTitle className="text-2xl">{counts.activeLifeAreas}</CardTitle>
+            <CardTitle className="text-2xl">
+              {counts.todayPlannedMinutes}m / {counts.todayAvailableMinutes}m
+            </CardTitle>
           </CardHeader>
           <CardContent className="text-xs text-muted-foreground">
-            {counts.activeGoals} active goals · {counts.delayedGoals} delayed
+            {todayTimeBlocks.length} time block(s) scheduled
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="pb-2">
             <CardDescription className="flex items-center gap-2">
-              <FolderKanban className="h-4 w-4 text-primary" />
-              Active Projects
+              <Timer className="h-4 w-4 text-primary" />
+              Today Focus Time
             </CardDescription>
-            <CardTitle className="text-2xl">{counts.activeProjects}</CardTitle>
+            <CardTitle className="text-2xl">{counts.todayFocusMinutes}m</CardTitle>
           </CardHeader>
           <CardContent className="text-xs text-muted-foreground">
-            Connected to your goal milestones
+            {activeFocusSession ? `Active: ${activeFocusSession.title}` : 'No active timer'}
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="pb-2">
             <CardDescription className="flex items-center gap-2">
-              <Inbox className="h-4 w-4 text-primary" />
-              Smart Inbox
+              <Flame className="h-4 w-4 text-primary" />
+              Today Habits
             </CardDescription>
-            <CardTitle className="text-2xl">{counts.inboxTasks}</CardTitle>
+            <CardTitle className="text-2xl">
+              {counts.todayHabitsCompleted} / {counts.todayHabitsScheduled}
+            </CardTitle>
           </CardHeader>
           <CardContent className="text-xs text-muted-foreground">
-            {counts.openTasks} total open tasks
+            {counts.activeLifeAreas} active life areas
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="pb-2">
             <CardDescription className="flex items-center gap-2">
-              <AlertTriangle className="h-4 w-4 text-destructive" />
-              Overdue Tasks
+              {counts.overdueTasks > 0 ? (
+                <AlertTriangle className="h-4 w-4 text-destructive" />
+              ) : (
+                <Inbox className="h-4 w-4 text-primary" />
+              )}
+              Inbox / Overdue
             </CardDescription>
-            <CardTitle className="text-2xl">{counts.overdueTasks}</CardTitle>
+            <CardTitle className="text-2xl">
+              {counts.inboxTasks} / {counts.overdueTasks}
+            </CardTitle>
           </CardHeader>
           <CardContent className="text-xs text-muted-foreground">
-            {counts.completedTasks} tasks completed
+            {counts.openTasks} open · {counts.completedTasks} completed
           </CardContent>
         </Card>
       </section>
@@ -118,19 +142,108 @@ export function CommandCenterView(): React.JSX.Element {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">
             <div>
-              <CardTitle>Life Areas Snapshot</CardTitle>
+              <CardTitle>Today&apos;s Timeline</CardTitle>
+              <CardDescription>Planned time blocks for {todayDate}.</CardDescription>
+            </div>
+            <Button variant="outline" size="sm" onClick={() => setActiveSection('planner')}>
+              Planner
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Button>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-2">
+            {todayTimeBlocks.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                No time blocks scheduled today. Open Planner to schedule your day.
+              </p>
+            ) : (
+              todayTimeBlocks.map((block) => (
+                <div
+                  key={block.id}
+                  className="flex items-center justify-between rounded-lg border p-3 text-sm"
+                >
+                  <div>
+                    <p className="font-medium">{block.title}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {block.startAt.slice(11)} – {block.endAt.slice(11)} ({block.durationMinutes}m)
+                    </p>
+                  </div>
+                  <Badge variant={block.status === 'completed' ? 'success' : 'outline'}>
+                    {block.status}
+                  </Badge>
+                </div>
+              ))
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between">
+            <div>
+              <CardTitle>Today&apos;s Habits</CardTitle>
+              <CardDescription>Check off scheduled daily commitments.</CardDescription>
+            </div>
+            <Button variant="outline" size="sm" onClick={() => setActiveSection('habits')}>
+              Habits
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Button>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-2">
+            {todayHabits.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                No habits scheduled today. Create habits in Habits & Routines.
+              </p>
+            ) : (
+              todayHabits.map((habit) => (
+                <div
+                  key={habit.id}
+                  className="flex items-center justify-between rounded-lg border p-3 text-sm"
+                >
+                  <div>
+                    <p className="font-medium">{habit.name}</p>
+                    <p className="text-xs text-muted-foreground">
+                      Streak {habit.currentStreak} · Rate {habit.completionRate}%
+                    </p>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant={habit.todayCompleted ? 'secondary' : 'outline'}
+                    onClick={() =>
+                      void logHabit({
+                        habitId: habit.id,
+                        logDate: todayDate,
+                        completed: !habit.todayCompleted,
+                      })
+                    }
+                  >
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    {habit.todayCompleted ? 'Done' : 'Check'}
+                  </Button>
+                </div>
+              ))
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between">
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <Compass className="h-4 w-4 text-primary" />
+                Life Areas Snapshot
+              </CardTitle>
               <CardDescription>Progress and open workload across your life areas.</CardDescription>
             </div>
             <Button variant="outline" size="sm" onClick={() => setActiveSection('life')}>
-              View all
+              My Life
               <ArrowRight className="h-3.5 w-3.5" />
             </Button>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             {lifeAreas.length === 0 ? (
               <p className="text-sm text-muted-foreground">
-                No life areas yet. Create your first life area in My Life to organize goals and
-                tasks.
+                No life areas yet. Create your first life area in My Life.
               </p>
             ) : (
               lifeAreas.map((area) => (
@@ -155,8 +268,8 @@ export function CommandCenterView(): React.JSX.Element {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">
             <div>
-              <CardTitle>Goals & Projects in Motion</CardTitle>
-              <CardDescription>Active targets and delivery checkpoints.</CardDescription>
+              <CardTitle>Goals, Projects & Overdue</CardTitle>
+              <CardDescription>Active targets and overdue attention items.</CardDescription>
             </div>
             <Button variant="outline" size="sm" onClick={() => setActiveSection('goals')}>
               Manage
@@ -164,139 +277,72 @@ export function CommandCenterView(): React.JSX.Element {
             </Button>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
-            {activeGoals.length === 0 && activeProjects.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                No active goals or projects yet. Head to Goals & Projects to break down your
-                priorities.
-              </p>
-            ) : (
-              <>
-                {activeGoals.slice(0, 3).map((goal) => (
-                  <div
-                    key={goal.id}
-                    className="flex flex-col gap-1.5 rounded-lg border bg-background/50 p-3"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="flex items-center gap-1.5 text-sm font-medium">
-                        <Target className="h-3.5 w-3.5 text-primary" />
-                        {goal.title}
-                      </span>
-                      <div className="flex items-center gap-1.5">
-                        {goal.isDelayed ? <Badge variant="destructive">Delayed</Badge> : null}
-                        <Badge variant="outline">{goal.lifeAreaName}</Badge>
-                      </div>
-                    </div>
-                    <ProgressBar value={goal.progress} label={`${goal.title} progress`} />
+            {activeGoals.slice(0, 3).map((goal) => (
+              <div
+                key={goal.id}
+                className="flex flex-col gap-1.5 rounded-lg border bg-background/50 p-3"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-1.5 text-sm font-medium">
+                    <Target className="h-3.5 w-3.5 text-primary" />
+                    {goal.title}
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    {goal.isDelayed ? <Badge variant="destructive">Delayed</Badge> : null}
+                    <Badge variant="outline">{goal.lifeAreaName}</Badge>
                   </div>
-                ))}
-                {activeProjects.slice(0, 2).map((project) => (
-                  <div
-                    key={project.id}
-                    className="flex items-center justify-between rounded-lg border bg-background/50 p-3 text-sm"
-                  >
-                    <div className="flex flex-col">
-                      <span className="font-medium">{project.title}</span>
-                      <span className="text-xs text-muted-foreground">
-                        {project.completedTasks}/{project.totalTasks} tasks completed
-                      </span>
-                    </div>
-                    <Badge variant={project.isDelayed ? 'destructive' : 'primary'}>
-                      {project.progress}%
-                    </Badge>
-                  </div>
-                ))}
-              </>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
-            <div>
-              <CardTitle>Overdue Attention</CardTitle>
-              <CardDescription>
-                Tasks past their due date requiring action or rescheduling.
-              </CardDescription>
-            </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setTaskView('overdue');
-                setActiveSection('tasks');
-              }}
-            >
-              Open Overdue
-            </Button>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-2">
-            {overdueTasks.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No overdue tasks.</p>
-            ) : (
-              overdueTasks.map((task) => (
-                <div
-                  key={task.id}
-                  className="flex items-center justify-between gap-2 rounded-lg border p-3 text-sm"
-                >
-                  <div>
-                    <p className="font-medium">{task.title}</p>
-                    <p className="text-xs text-muted-foreground">Due {task.dueDate}</p>
-                  </div>
+                </div>
+                <ProgressBar value={goal.progress} label={`${goal.title} progress`} />
+              </div>
+            ))}
+            {activeProjects.slice(0, 2).map((project) => (
+              <div
+                key={project.id}
+                className="flex items-center justify-between rounded-lg border bg-background/50 p-3 text-sm"
+              >
+                <span>{project.title}</span>
+                <Badge variant={project.isDelayed ? 'destructive' : 'primary'}>
+                  {project.progress}%
+                </Badge>
+              </div>
+            ))}
+            {overdueTasks.slice(0, 2).map((task) => (
+              <div
+                key={task.id}
+                className="flex items-center justify-between gap-2 rounded-lg border border-destructive/40 p-3 text-sm"
+              >
+                <div>
+                  <p className="font-medium">{task.title}</p>
+                  <p className="text-xs text-muted-foreground">Overdue · Due {task.dueDate}</p>
+                </div>
+                <div className="flex gap-1.5">
                   <Button
                     size="sm"
                     variant="outline"
                     onClick={() => void updateTask({ id: task.id, status: 'completed' })}
                   >
-                    <CheckCircle2 className="h-3.5 w-3.5" />
                     Complete
                   </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      setTaskView('overdue');
+                      setActiveSection('tasks');
+                    }}
+                  >
+                    View
+                  </Button>
                 </div>
-              ))
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
-            <div>
-              <CardTitle>Upcoming Tasks</CardTitle>
-              <CardDescription>Next scheduled due dates from your task list.</CardDescription>
-            </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setTaskView('upcoming');
-                setActiveSection('tasks');
-              }}
-            >
-              Open Upcoming
-            </Button>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-2">
-            {upcomingTasks.length === 0 ? (
+              </div>
+            ))}
+            {activeGoals.length === 0 &&
+            activeProjects.length === 0 &&
+            overdueTasks.length === 0 ? (
               <p className="text-sm text-muted-foreground">
-                No upcoming dated tasks. Add due dates in Tasks & Inbox.
+                No active goals, projects, or overdue tasks yet.
               </p>
-            ) : (
-              upcomingTasks.map((task) => (
-                <div
-                  key={task.id}
-                  className="flex items-center justify-between gap-2 rounded-lg border p-3 text-sm"
-                >
-                  <div>
-                    <p className="font-medium">{task.title}</p>
-                    <p className="text-xs text-muted-foreground">
-                      Due {task.dueDate}
-                      {task.lifeAreaName ? ` · ${task.lifeAreaName}` : ''}
-                    </p>
-                  </div>
-                  <Badge variant="outline">{task.priority}</Badge>
-                </div>
-              ))
-            )}
+            ) : null}
           </CardContent>
         </Card>
       </div>

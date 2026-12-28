@@ -2,6 +2,9 @@ import { z } from 'zod';
 import { IdSchema, IsoDateSchema, LifeAreaSummarySchema } from './life';
 import { GoalDetailSchema } from './goals';
 import { ProjectDetailSchema } from './projects';
+import { TimeBlockDetailSchema } from './planner';
+import { HabitDetailSchema } from './habits';
+import { FocusSessionDetailSchema } from './focus';
 
 export const TaskPrioritySchema = z.enum(['low', 'medium', 'high', 'urgent']);
 export type TaskPriority = z.infer<typeof TaskPrioritySchema>;
@@ -134,6 +137,7 @@ export const TasksDependencyRequestSchema = z
 export const TasksDeleteRequestSchema = z.object({ id: IdSchema }).strict();
 
 export const OverviewSummaryResponseSchema = z.object({
+  todayDate: IsoDateSchema,
   counts: z.object({
     activeLifeAreas: z.number().int().nonnegative(),
     activeGoals: z.number().int().nonnegative(),
@@ -143,11 +147,19 @@ export const OverviewSummaryResponseSchema = z.object({
     openTasks: z.number().int().nonnegative(),
     overdueTasks: z.number().int().nonnegative(),
     completedTasks: z.number().int().nonnegative(),
+    todayAvailableMinutes: z.number().int().nonnegative(),
+    todayPlannedMinutes: z.number().int().nonnegative(),
+    todayFocusMinutes: z.number().int().nonnegative(),
+    todayHabitsScheduled: z.number().int().nonnegative(),
+    todayHabitsCompleted: z.number().int().nonnegative(),
   }),
   lifeAreas: z.array(LifeAreaSummarySchema),
   activeGoals: z.array(GoalDetailSchema),
   activeProjects: z.array(ProjectDetailSchema),
   overdueTasks: z.array(TaskDetailSchema),
   upcomingTasks: z.array(TaskDetailSchema),
+  todayTimeBlocks: z.array(TimeBlockDetailSchema),
+  todayHabits: z.array(HabitDetailSchema),
+  activeFocusSession: FocusSessionDetailSchema.nullable(),
 });
 export type OverviewSummary = z.infer<typeof OverviewSummaryResponseSchema>;

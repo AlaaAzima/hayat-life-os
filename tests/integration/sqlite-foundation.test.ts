@@ -62,7 +62,7 @@ describe('SQLite foundation (integration)', () => {
     const status = statusService.getSystemStatus();
     expect(status.appName).toBe('HAYAT');
     expect(status.integrity).toBe('ok');
-    expect(status.appliedMigrations).toBe(2);
+    expect(status.appliedMigrations).toBe(3);
     expect(status.databaseSizeBytes).toBeGreaterThan(0);
 
     handle.close();

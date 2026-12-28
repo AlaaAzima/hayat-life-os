@@ -4,13 +4,13 @@
 
 ## Verified repository state
 
-- Branch `main` contains the Phase 1 (P0) foundation and Phase 2 (P1) core domain modules: Electron + Vite + React + TypeScript + Tailwind CSS + Drizzle ORM/SQLite + Zod + Vitest + Playwright.
+- Branch `main` contains P0 foundation, P1 core domain, and P2 execution modules: Electron + Vite + React + TypeScript + Tailwind CSS + Drizzle ORM/SQLite + Zod + Vitest + Playwright.
 - Implemented layers & slices:
-  - Main-process SQLite (`better-sqlite3`, WAL mode, foreign keys) + Drizzle migrations (`drizzle/0000_init.sql` for foundation tables; `drizzle/0001_p1_core_domain.sql` for `life_areas`, `life_visions`, `goals`, `goal_milestones`, `projects`, `goal_projects`, `project_milestones`, `tasks`, `task_dependencies`, `task_tags`, `task_tag_links`, `task_history`), resolved via `resolveMigrationsFolder` in `src/main/db/migrate.ts`.
-  - Preload `window.hayatApi` (`v1`) in `src/preload/api.ts` exposing allowlisted IPC channels across foundation (`app:*`, `settings:*`, `backup:*`) and P1 core domain (`overview:*`, `life:*`, `goals:*`, `projects:*`, `tasks:*`).
+  - Main-process SQLite (`better-sqlite3`, WAL mode, foreign keys) + Drizzle migrations (`drizzle/0000_init.sql`, `drizzle/0001_p1_core_domain.sql`, `drizzle/0002_p2_planner_focus_habits.sql`), resolved via `resolveMigrationsFolder` in `src/main/db/migrate.ts`.
+  - Preload `window.hayatApi` (`v1`) in `src/preload/api.ts` exposing allowlisted IPC channels across foundation (`app:*`, `settings:*`, `backup:*`), P1 core domain (`overview:*`, `life:*`, `goals:*`, `projects:*`, `tasks:*`), and P2 execution (`planner:*`, `focus:*`, `habits:*`, `routines:*`).
   - Zod-validated IPC dispatch in `src/main/ipc/register.ts` with origin validation (`src/main/security/navigation.ts`, `src/main/security/ipc.ts`) and structured error mapping (`src/main/db/errors.ts`).
-  - Desktop App Shell (`src/renderer/src/components/layout/AppShell.tsx`) and domain views (`CommandCenterView`, `MyLifeView`, `GoalsProjectsView`, `TasksInboxView`, `SettingsView`) backed by `useHayatStore` (`src/renderer/src/hooks/useHayatStore.ts`).
-- Remaining `docs/SRS.md` modules (Planning Engine, Habits & Routines, Focus & Execution, Digital Wellbeing, Journal & Reflection, Analytics/Recharts, AI Assistant & MCP) are **not yet implemented**.
+  - Desktop App Shell (`src/renderer/src/components/layout/AppShell.tsx`) and views (`CommandCenterView`, `MyLifeView`, `GoalsProjectsView`, `PlannerView`, `TasksInboxView`, `HabitsView`, `FocusView`, `SettingsView`) backed by `useHayatStore` (`src/renderer/src/hooks/useHayatStore.ts`).
+- Remaining `docs/SRS.md` modules (Digital Wellbeing, Journal & Reflection, dedicated Analytics/Recharts, AI Assistant & MCP) are **not yet implemented**.
 - No CI workflows (`.github/workflows/`) or other agent-instruction files (`CLAUDE.md`, `.cursor/rules/`, `.cursorrules`, `.github/copilot-instructions.md`) exist.
 
 ## Verified commands

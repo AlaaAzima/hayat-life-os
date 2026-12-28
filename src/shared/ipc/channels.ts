@@ -31,6 +31,31 @@ export const IPC_CHANNELS = {
   TASKS_ADD_DEPENDENCY: 'tasks:addDependency',
   TASKS_REMOVE_DEPENDENCY: 'tasks:removeDependency',
   TASKS_DELETE: 'tasks:delete',
+
+  PLANNER_GET_OVERVIEW: 'planner:getOverview',
+  PLANNER_SET_AVAILABILITY_RULE: 'planner:setAvailabilityRule',
+  PLANNER_CREATE_EVENT: 'planner:createEvent',
+  PLANNER_DELETE_EVENT: 'planner:deleteEvent',
+  PLANNER_CREATE_TIME_BLOCK: 'planner:createTimeBlock',
+  PLANNER_UPDATE_TIME_BLOCK: 'planner:updateTimeBlock',
+  PLANNER_DELETE_TIME_BLOCK: 'planner:deleteTimeBlock',
+  PLANNER_GENERATE_PROPOSAL: 'planner:generateProposal',
+  PLANNER_APPLY_PROPOSAL: 'planner:applyProposal',
+
+  FOCUS_GET_STATE: 'focus:getState',
+  FOCUS_START: 'focus:start',
+  FOCUS_PAUSE: 'focus:pause',
+  FOCUS_RESUME: 'focus:resume',
+  FOCUS_STOP: 'focus:stop',
+  FOCUS_LOG_INTERRUPTION: 'focus:logInterruption',
+
+  HABITS_LIST: 'habits:list',
+  HABITS_CREATE: 'habits:create',
+  HABITS_UPDATE: 'habits:update',
+  HABITS_LOG: 'habits:log',
+  ROUTINES_CREATE: 'routines:create',
+  ROUTINES_UPDATE: 'routines:update',
+  ROUTINES_DELETE: 'routines:delete',
 } as const;
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS];

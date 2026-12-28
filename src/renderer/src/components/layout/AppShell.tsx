@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import {
+  Calendar,
   CheckSquare,
   Compass,
+  Flame,
   FolderKanban,
   LayoutDashboard,
   PanelLeftClose,
@@ -10,6 +12,7 @@ import {
   RefreshCw,
   Search,
   Settings,
+  Timer,
 } from 'lucide-react';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -25,7 +28,10 @@ const NAV_ITEMS: ReadonlyArray<{
   { id: 'command', label: 'Command Center', icon: LayoutDashboard },
   { id: 'life', label: 'My Life', icon: Compass },
   { id: 'goals', label: 'Goals & Projects', icon: FolderKanban },
+  { id: 'planner', label: 'Planner', icon: Calendar },
   { id: 'tasks', label: 'Tasks & Inbox', icon: CheckSquare },
+  { id: 'habits', label: 'Habits & Routines', icon: Flame },
+  { id: 'focus', label: 'Focus & Execution', icon: Timer },
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
@@ -161,7 +167,7 @@ export function AppShell({ children }: AppShellProps): React.JSX.Element {
 
             <form
               onSubmit={(e) => void handleQuickCapture(e)}
-              className="flex flex-1 max-w-sm gap-2"
+              className="flex max-w-sm flex-1 gap-2"
             >
               <Input
                 aria-label="Quick capture to Smart Inbox"

@@ -97,4 +97,71 @@ export interface HayatApi {
     input: IpcRequest<typeof IPC_CHANNELS.TASKS_REMOVE_DEPENDENCY>,
   ): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.TASKS_REMOVE_DEPENDENCY>>>;
   deleteTask(id: string): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.TASKS_DELETE>>>;
+
+  getPlannerOverview(
+    input: IpcRequest<typeof IPC_CHANNELS.PLANNER_GET_OVERVIEW>,
+  ): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.PLANNER_GET_OVERVIEW>>>;
+  setAvailabilityRule(
+    input: IpcRequest<typeof IPC_CHANNELS.PLANNER_SET_AVAILABILITY_RULE>,
+  ): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.PLANNER_SET_AVAILABILITY_RULE>>>;
+  createCalendarEvent(
+    input: IpcRequest<typeof IPC_CHANNELS.PLANNER_CREATE_EVENT>,
+  ): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.PLANNER_CREATE_EVENT>>>;
+  deleteCalendarEvent(
+    id: string,
+  ): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.PLANNER_DELETE_EVENT>>>;
+  createTimeBlock(
+    input: IpcRequest<typeof IPC_CHANNELS.PLANNER_CREATE_TIME_BLOCK>,
+  ): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.PLANNER_CREATE_TIME_BLOCK>>>;
+  updateTimeBlock(
+    input: IpcRequest<typeof IPC_CHANNELS.PLANNER_UPDATE_TIME_BLOCK>,
+  ): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.PLANNER_UPDATE_TIME_BLOCK>>>;
+  deleteTimeBlock(
+    id: string,
+  ): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.PLANNER_DELETE_TIME_BLOCK>>>;
+  generatePlanProposal(
+    input: IpcRequest<typeof IPC_CHANNELS.PLANNER_GENERATE_PROPOSAL>,
+  ): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.PLANNER_GENERATE_PROPOSAL>>>;
+  applyPlanProposal(
+    input: IpcRequest<typeof IPC_CHANNELS.PLANNER_APPLY_PROPOSAL>,
+  ): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.PLANNER_APPLY_PROPOSAL>>>;
+
+  getFocusState(
+    input?: IpcRequest<typeof IPC_CHANNELS.FOCUS_GET_STATE>,
+  ): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.FOCUS_GET_STATE>>>;
+  startFocusSession(
+    input?: IpcRequest<typeof IPC_CHANNELS.FOCUS_START>,
+  ): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.FOCUS_START>>>;
+  pauseFocusSession(
+    sessionId: string,
+  ): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.FOCUS_PAUSE>>>;
+  resumeFocusSession(
+    sessionId: string,
+  ): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.FOCUS_RESUME>>>;
+  stopFocusSession(
+    input: IpcRequest<typeof IPC_CHANNELS.FOCUS_STOP>,
+  ): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.FOCUS_STOP>>>;
+  logFocusInterruption(
+    input: IpcRequest<typeof IPC_CHANNELS.FOCUS_LOG_INTERRUPTION>,
+  ): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.FOCUS_LOG_INTERRUPTION>>>;
+
+  listHabits(
+    input?: IpcRequest<typeof IPC_CHANNELS.HABITS_LIST>,
+  ): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.HABITS_LIST>>>;
+  createHabit(
+    input: IpcRequest<typeof IPC_CHANNELS.HABITS_CREATE>,
+  ): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.HABITS_CREATE>>>;
+  updateHabit(
+    input: IpcRequest<typeof IPC_CHANNELS.HABITS_UPDATE>,
+  ): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.HABITS_UPDATE>>>;
+  logHabit(
+    input: IpcRequest<typeof IPC_CHANNELS.HABITS_LOG>,
+  ): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.HABITS_LOG>>>;
+  createRoutine(
+    input: IpcRequest<typeof IPC_CHANNELS.ROUTINES_CREATE>,
+  ): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.ROUTINES_CREATE>>>;
+  updateRoutine(
+    input: IpcRequest<typeof IPC_CHANNELS.ROUTINES_UPDATE>,
+  ): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.ROUTINES_UPDATE>>>;
+  deleteRoutine(id: string): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.ROUTINES_DELETE>>>;
 }

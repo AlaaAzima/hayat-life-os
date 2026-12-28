@@ -4,13 +4,19 @@ import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DatabaseHandle } from '@main/db/connection';
 import { applyMigrations } from '@main/db/migrate';
+import { FocusRepository } from '@main/repositories/focus.repository';
 import { GoalsRepository } from '@main/repositories/goals.repository';
+import { HabitsRepository } from '@main/repositories/habits.repository';
 import { LifeRepository } from '@main/repositories/life.repository';
+import { PlannerRepository } from '@main/repositories/planner.repository';
 import { ProjectsRepository } from '@main/repositories/projects.repository';
 import { TasksRepository } from '@main/repositories/tasks.repository';
+import { FocusService } from '@main/services/focus.service';
 import { GoalsService } from '@main/services/goals.service';
+import { HabitsService } from '@main/services/habits.service';
 import { LifeService } from '@main/services/life.service';
 import { OverviewService } from '@main/services/overview.service';
+import { PlannerService } from '@main/services/planner.service';
 import { ProjectsService } from '@main/services/projects.service';
 import { TasksService } from '@main/services/tasks.service';
 
@@ -35,12 +41,27 @@ describe('P1 core domain (integration)', () => {
     const goalsRepo = new GoalsRepository(handle);
     const projectsRepo = new ProjectsRepository(handle);
     const tasksRepo = new TasksRepository(handle);
+    const plannerRepo = new PlannerRepository(handle);
+    const focusRepo = new FocusRepository(handle);
+    const habitsRepo = new HabitsRepository(handle);
 
     lifeService = new LifeService(lifeRepo, goalsRepo, tasksRepo);
     goalsService = new GoalsService(goalsRepo, lifeRepo, () => FIXED_TODAY);
     projectsService = new ProjectsService(projectsRepo, goalsRepo, tasksRepo, () => FIXED_TODAY);
     tasksService = new TasksService(tasksRepo, lifeRepo, projectsRepo, () => FIXED_TODAY);
-    overviewService = new OverviewService(lifeService, goalsService, projectsService, tasksService);
+    const plannerService = new PlannerService(plannerRepo, tasksRepo, () => FIXED_TODAY);
+    plannerService.initializeDefaults();
+    const focusService = new FocusService(focusRepo, tasksRepo, () => FIXED_TODAY);
+    const habitsService = new HabitsService(habitsRepo, lifeRepo, () => FIXED_TODAY);
+    overviewService = new OverviewService(
+      lifeService,
+      goalsService,
+      projectsService,
+      tasksService,
+      plannerService,
+      focusService,
+      habitsService,
+    );
   });
 
   afterEach(() => {

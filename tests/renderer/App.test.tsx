@@ -1,8 +1,8 @@
 import * as React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { HayatApi } from '@shared/ipc/api';
-import type { OverviewSummary } from '@shared/ipc/contracts';
+import type { FocusStateResponse, OverviewSummary, PlannerOverview } from '@shared/ipc/contracts';
 import { App } from '@/App';
 import { useHayatStore } from '@/hooks/useHayatStore';
 
@@ -13,12 +13,13 @@ const status = {
   nodeVersion: '24.19.0',
   databasePath: 'C:\\data\\hayat.db',
   databaseSizeBytes: 4096,
-  appliedMigrations: 2,
+  appliedMigrations: 3,
   integrity: 'ok' as const,
   integrityMessage: 'ok',
 };
 
 const emptyOverview: OverviewSummary = {
+  todayDate: '2026-12-29',
   counts: {
     activeLifeAreas: 0,
     activeGoals: 0,
@@ -28,12 +29,41 @@ const emptyOverview: OverviewSummary = {
     openTasks: 0,
     overdueTasks: 0,
     completedTasks: 0,
+    todayAvailableMinutes: 480,
+    todayPlannedMinutes: 0,
+    todayFocusMinutes: 0,
+    todayHabitsScheduled: 0,
+    todayHabitsCompleted: 0,
   },
   lifeAreas: [],
   activeGoals: [],
   activeProjects: [],
   overdueTasks: [],
   upcomingTasks: [],
+  todayTimeBlocks: [],
+  todayHabits: [],
+  activeFocusSession: null,
+};
+
+const emptyPlanner: PlannerOverview = {
+  startDate: '2026-12-29',
+  endDate: '2027-01-04',
+  availabilityRules: [],
+  calendarEvents: [],
+  timeBlocks: [],
+  conflicts: [],
+  dayWorkloads: [],
+  totalAvailableMinutes: 2400,
+  totalPlannedMinutes: 0,
+  isOverloaded: false,
+};
+
+const emptyFocus: FocusStateResponse = {
+  currentSession: null,
+  sessions: [],
+  todayMinutes: 0,
+  todaySessionCount: 0,
+  todayInterruptionCount: 0,
 };
 
 function createMockApi(overrides: Partial<HayatApi> = {}): HayatApi {
@@ -120,11 +150,39 @@ function createMockApi(overrides: Partial<HayatApi> = {}): HayatApi {
     addTaskDependency: vi.fn(),
     removeTaskDependency: vi.fn(),
     deleteTask: vi.fn(),
+
+    getPlannerOverview: vi.fn(async () => ({ ok: true as const, data: emptyPlanner })),
+    setAvailabilityRule: vi.fn(),
+    createCalendarEvent: vi.fn(),
+    deleteCalendarEvent: vi.fn(),
+    createTimeBlock: vi.fn(),
+    updateTimeBlock: vi.fn(),
+    deleteTimeBlock: vi.fn(),
+    generatePlanProposal: vi.fn(),
+    applyPlanProposal: vi.fn(),
+
+    getFocusState: vi.fn(async () => ({ ok: true as const, data: emptyFocus })),
+    startFocusSession: vi.fn(),
+    pauseFocusSession: vi.fn(),
+    resumeFocusSession: vi.fn(),
+    stopFocusSession: vi.fn(),
+    logFocusInterruption: vi.fn(),
+
+    listHabits: vi.fn(async () => ({
+      ok: true as const,
+      data: { date: '2026-12-29', habits: [], routines: [] },
+    })),
+    createHabit: vi.fn(),
+    updateHabit: vi.fn(),
+    logHabit: vi.fn(),
+    createRoutine: vi.fn(),
+    updateRoutine: vi.fn(),
+    deleteRoutine: vi.fn(),
     ...overrides,
   };
 }
 
-describe('HAYAT App Shell & P1 UI', () => {
+describe('HAYAT App Shell & P1/P2 UI', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     document.documentElement.classList.remove('dark');
@@ -133,6 +191,8 @@ describe('HAYAT App Shell & P1 UI', () => {
       sidebarCollapsed: false,
       taskView: 'inbox',
       taskSearch: '',
+      plannerStartDate: '2026-12-29',
+      plannerDays: 7,
       loading: true,
       busy: false,
       error: null,
@@ -149,7 +209,14 @@ describe('HAYAT App Shell & P1 UI', () => {
       projects: [],
       includeArchivedProjects: false,
       tasks: [],
+      allTasks: [],
       tags: [],
+      planner: null,
+      planProposal: null,
+      focus: null,
+      habits: [],
+      routines: [],
+      includeArchivedHabits: false,
     });
     Object.defineProperty(window, 'hayatApi', {
       configurable: true,
@@ -198,7 +265,7 @@ describe('HAYAT App Shell & P1 UI', () => {
     });
   });
 
-  it('supports header quick capture into Smart Inbox and My Life area creation', async () => {
+  it('supports header quick capture and P2 Planner/Habits/Focus navigation', async () => {
     const mockApi = createMockApi();
     Object.defineProperty(window, 'hayatApi', { configurable: true, value: mockApi });
 
@@ -219,18 +286,15 @@ describe('HAYAT App Shell & P1 UI', () => {
       });
     });
 
-    fireEvent.click(screen.getByRole('button', { name: 'My Life' }));
-    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Career' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Create life area' }));
+    const nav = within(screen.getByRole('navigation'));
+    fireEvent.click(nav.getByRole('button', { name: 'Planner' }));
+    expect(screen.getByRole('heading', { name: 'Daily & Weekly Planner' })).toBeInTheDocument();
 
-    await waitFor(() => {
-      expect(mockApi.createLifeArea).toHaveBeenCalledWith({
-        name: 'Career',
-        description: '',
-        icon: null,
-        importanceWeight: 1,
-      });
-    });
+    fireEvent.click(nav.getByRole('button', { name: 'Habits & Routines' }));
+    expect(screen.getByRole('heading', { name: 'Habits & Routines' })).toBeInTheDocument();
+
+    fireEvent.click(nav.getByRole('button', { name: 'Focus & Execution' }));
+    expect(screen.getByRole('heading', { name: 'Focus & Execution' })).toBeInTheDocument();
   });
 
   it('applies OS dark mode when theme is system and syncs theme on restore', async () => {
