@@ -1,51 +1,81 @@
 # AGENTS.md — HAYAT Engineering Instructions
 
-> Status legend: sections titled **Planned** describe intended design and are **not yet implemented or installed**. The **Verified repository state** section is ground truth. Verify actual repo contents before assuming any package, script, or file exists.
+> Status legend: sections marked **Verified** reflect actual repository contents and executable commands. Items marked **Configured (unverified)** or **Planned (not yet installed)** must be verified before use.
 
 ## Verified repository state
-- Initial scaffold on `main` (clean working tree at time of writing). Tracked content is only `.gitattributes`; there is no application/library source, no package manifests, and no CI workflows.
-- No build, lint, typecheck, test, or run commands are configured in-repo. Do not invent commands or tooling assumptions.
-- No other agent-instruction files exist (`CLAUDE.md`, `.cursor/rules/`, `.cursorrules`, `.github/copilot-instructions.md`, `opencode.json` not present).
 
-## Repo convention
-- `.gitattributes`: `* text=auto` (Git text/LF normalization) is the only repo-wide convention currently defined.
+- Branch `main` contains the Phase 1 (P0) foundation and Phase 2 (P1) core domain modules: Electron + Vite + React + TypeScript + Tailwind CSS + Drizzle ORM/SQLite + Zod + Vitest + Playwright.
+- Implemented layers & slices:
+  - Main-process SQLite (`better-sqlite3`, WAL mode, foreign keys) + Drizzle migrations (`drizzle/0000_init.sql` for foundation tables; `drizzle/0001_p1_core_domain.sql` for `life_areas`, `life_visions`, `goals`, `goal_milestones`, `projects`, `goal_projects`, `project_milestones`, `tasks`, `task_dependencies`, `task_tags`, `task_tag_links`, `task_history`), resolved via `resolveMigrationsFolder` in `src/main/db/migrate.ts`.
+  - Preload `window.hayatApi` (`v1`) in `src/preload/api.ts` exposing allowlisted IPC channels across foundation (`app:*`, `settings:*`, `backup:*`) and P1 core domain (`overview:*`, `life:*`, `goals:*`, `projects:*`, `tasks:*`).
+  - Zod-validated IPC dispatch in `src/main/ipc/register.ts` with origin validation (`src/main/security/navigation.ts`, `src/main/security/ipc.ts`) and structured error mapping (`src/main/db/errors.ts`).
+  - Desktop App Shell (`src/renderer/src/components/layout/AppShell.tsx`) and domain views (`CommandCenterView`, `MyLifeView`, `GoalsProjectsView`, `TasksInboxView`, `SettingsView`) backed by `useHayatStore` (`src/renderer/src/hooks/useHayatStore.ts`).
+- Remaining `docs/SRS.md` modules (Planning Engine, Habits & Routines, Focus & Execution, Digital Wellbeing, Journal & Reflection, Analytics/Recharts, AI Assistant & MCP) are **not yet implemented**.
+- No CI workflows (`.github/workflows/`) or other agent-instruction files (`CLAUDE.md`, `.cursor/rules/`, `.cursorrules`, `.github/copilot-instructions.md`) exist.
+
+## Verified commands
+
+On Windows PowerShell where `npm.ps1` execution policy is restricted, invoke `npm.cmd` and `npx.cmd`.
+
+- Typecheck: `npm.cmd run typecheck` (`tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json`)
+- Lint: `npm.cmd run lint` (`eslint .`)
+- Format check / fix: `npm.cmd run format:check` / `npm.cmd run format` (`prettier --check .` / `prettier --write .`)
+- Unit, integration & renderer tests: `npm.cmd run test` (`vitest run`)
+  - Sub-suites: `npm.cmd run test:unit`, `npm.cmd run test:integration`
+  - Focused test file: `npx.cmd vitest run tests/unit/security.test.ts`
+- Build: `npm.cmd run build` (`electron-vite build`)
+- End-to-end Electron test: `npm.cmd run test:e2e` (`playwright test`; runs `npm.cmd run build` in `beforeAll`)
+- Dev server: `npm.cmd run dev` (`electron-vite dev`)
+- Generate Drizzle migrations: `npm.cmd run db:generate` (`drizzle-kit generate`)
+- Windows installer (**Configured, not yet verified end-to-end**): `npm.cmd run dist:win` (`electron-vite build && electron-builder --win nsis`)
+
+## Repo conventions
+
+- `.gitattributes`: `* text=auto` (Git text/LF normalization)
+- `.editorconfig`: UTF-8, LF, 2-space indentation
+- `.prettierignore`: excludes generated `drizzle/`, `docs/`, lockfile, and build/test output folders
 
 ## Update rule
-- When tooling or code is added, replace this file's state notes with verified, executable commands/entrypoints from manifests or CI (including any required command order and focused-test invocation).
-- Until that happens, do not run or report fabricated build/test/lint commands.
+
+- Whenever tooling, schema, scripts, or architecture change, update this file with verified, executable commands and exact paths from manifests or CI.
+- Never run or report fabricated build, test, or lint commands.
 
 ## Product requirements reference
+
 - The HAYAT SRS is `docs/SRS.md` (v1.0, Proposed Baseline). It is the product requirements source; this file is the engineering instruction source.
 - When requirements are missing or ambiguous, ask for clarification rather than inventing behavior.
 
 ## Product vision and core principles (planned)
+
 - HAYAT is a **local-first desktop application**: the user's data lives on the user's machine and the app works without a cloud backend or network dependency for core functionality.
 - User data ownership, privacy, and durability come first; no hidden telemetry or silent external data transfer.
 - Correctness over appearance of progress: never implement fake, placeholder, or stub functionality, and never claim a feature is complete unless it is implemented and tested.
 - Strict layering with explicit validation at every boundary; deterministic, testable business logic separated from I/O.
 - Every capability must be real, user-visible or user-invocable, and verifiable by tests.
 
-## Technology stack (planned — none installed yet)
-| Layer | Technology | Role |
-| --- | --- | --- |
-| Desktop shell | Electron | Main/renderer/preload process model, native desktop integration |
-| Packaging | Electron Builder | distributable builds and installers |
-| Build tooling | Vite | development server and bundling |
-| Language | TypeScript | strict typing across main, preload, renderer |
-| UI | React, Tailwind CSS, shadcn/ui | component UI, styling, accessible primitives |
-| Visualization | Recharts | charts and data visualizations |
-| Client state | Zustand | UI/client-side state only, not source of truth for persisted data |
-| Persistence | SQLite, Drizzle ORM | local database, typed schema, queries, migrations |
-| Validation | Zod | single source of truth for IPC contracts, tool arguments, and input validation |
-| AI / integration | MCP TypeScript SDK | Model Context Protocol client/host integration in the main process |
-| Testing | Vitest, Playwright | unit/integration tests and end-to-end desktop tests |
+## Technology stack
 
-- **Planned ≠ installed**: there is currently no `package.json`, lockfile, `node_modules`, config, or source. Never assert a dependency is available until it is installed and verified in manifests.
+| Layer            | Technology                                                                        | Status in `package.json`     | Role                                                                           |
+| ---------------- | --------------------------------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------ |
+| Desktop shell    | Electron (`45.8.2`)                                                               | Installed                    | Main/renderer/preload process model, native desktop integration                |
+| Packaging        | Electron Builder (`26.18.0`)                                                      | Installed (unverified build) | Distributable Windows NSIS builds (`electron-builder.yml`)                     |
+| Build tooling    | `electron-vite` (`6.0.0`), Vite (`7.3.8`)                                         | Installed                    | Main/preload/renderer bundling and dev server                                  |
+| Language         | TypeScript (`5.9.3`)                                                              | Installed                    | Strict typing across main, preload, shared, renderer, tests                    |
+| UI               | React (`19.3.1`), Tailwind CSS (`4.3.5`), Radix/shadcn primitives, `lucide-react` | Installed                    | Component UI, styling, accessible primitives                                   |
+| Visualization    | Recharts                                                                          | **Planned (not installed)**  | Analytics charts and data visualizations                                       |
+| Client state     | Zustand (`5.1.1`)                                                                 | Installed                    | UI/client-side state only, not source of truth for persisted data              |
+| Persistence      | `better-sqlite3` (`13.2.0`), Drizzle ORM (`0.45.4`), `drizzle-kit` (`0.31.11`)    | Installed                    | Local SQLite database, typed schema, queries, migrations                       |
+| Validation       | Zod (`4.6.7`)                                                                     | Installed                    | Single source of truth for IPC contracts, tool arguments, and input validation |
+| AI / integration | `@modelcontextprotocol/client` & `@modelcontextprotocol/server` (`2.6.0`)         | Installed (**not wired**)    | Model Context Protocol client/host integration in the main process             |
+| Testing          | Vitest (`5.1.2`), Playwright (`1.66.1`), Testing Library                          | Installed                    | Unit/integration/renderer tests and E2E Electron tests                         |
 
-## Architecture (planned)
+- Never assert a dependency is available until it is installed and verified in `package.json`.
+
+## Architecture
+
 Strict one-way dependency direction:
 
-`Renderer → Preload IPC API → Main IPC Handlers → Application Services → Repositories → Database`
+`Renderer (src/renderer) → Preload IPC API (src/preload) → Main IPC Handlers (src/main/ipc) → Application Services (src/main/services, src/main/backup) → Repositories (src/main/repositories, src/main/backup) → Database (src/main/db, src/main/schema)`
 
 - **Electron Main Process**: sole owner of the SQLite connection, migrations, application services, IPC handlers, window lifecycle, and MCP client/host. Only layer allowed to touch native/OS APIs and the database.
 - **Preload**: exposes a narrow, typed, versioned API via `contextBridge` using an explicit channel allowlist. Never exposes `ipcRenderer`, Node, Electron, or database handles wholesale.
@@ -56,6 +86,7 @@ Strict one-way dependency direction:
 - **Database**: local SQLite accessed exclusively via Drizzle from the main process, through repositories.
 
 Hard boundaries:
+
 - Never access SQLite directly from the renderer.
 - All business logic must live in application services.
 - All database access must go through repositories.
@@ -63,6 +94,7 @@ Hard boundaries:
 - Never reach around a layer "just for convenience"; add a typed channel/service/repository method instead.
 
 ## Coding standards and architectural rules
+
 - Write strict TypeScript: avoid `any`; use `unknown` plus Zod parsing at boundaries; explicitly type public APIs, IPC payloads, and service interfaces.
 - Define Zod schemas first for IPC contracts and external/tool inputs; derive TypeScript types from them where practical so schemas and types cannot drift.
 - Validate **all** IPC inputs with Zod in the main process before they reach application services; return typed, structured errors without leaking raw stack traces or filesystem paths to the renderer.
@@ -73,6 +105,7 @@ Hard boundaries:
 - Never claim a feature is complete unless it is implemented end-to-end and tested.
 
 ## Database and migration rules
+
 - Drizzle schema files are the source of truth for tables, constraints, foreign keys, and indexes.
 - Migrations are versioned, committed to the repository, and applied by the main process on startup before any service accepts requests — never from the renderer.
 - Migrations are forward-only: never edit an already-applied migration; add a new one.
@@ -82,6 +115,7 @@ Hard boundaries:
 - Keep local database files out of Git (ensure `.gitignore` covers them before creating a DB).
 
 ## Electron security requirements
+
 - `contextIsolation: true`, `nodeIntegration: false`, `webSecurity: true`; enable `sandbox: true` where feasible.
 - Strict Content Security Policy; no `eval`, no unsafe inline scripts, no arbitrary `file://` loading; disable dev tools and remote debugging in production builds.
 - Restrict navigation and window creation: validate `will-navigate` and `setWindowOpenHandler`; open external URLs in the system browser after allowlist validation, never in an app window.
@@ -91,6 +125,7 @@ Hard boundaries:
 - Ship signed/packaged builds with Electron Builder; verify update artifacts before applying any auto-update.
 
 ## Frontend and UI/UX guidelines
+
 - Build UI with React + TypeScript; use Tailwind CSS and shadcn/ui primitives; use Recharts for data visualization; use Zustand only for client/UI state.
 - Persisted and domain state flows from the main process through the typed preload API; do not duplicate it as an unchecked local cache.
 - Handle loading, empty, and error states explicitly with real UI; no hardcoded sample rows, fake metrics, or placeholder data.
@@ -99,6 +134,7 @@ Hard boundaries:
 - Never block the UI thread with heavy work; heavy computation belongs in the main process or a worker.
 
 ## AI and MCP integration principles
+
 - Host MCP integration in the **main process** via the MCP TypeScript SDK; the renderer never communicates with MCP servers directly.
 - Expose AI/MCP capabilities to models only as tools that delegate to **application services**; never grant tools direct access to repositories, SQLite, or raw OS escape hatches.
 - Treat all model output and tool arguments as untrusted input: validate every argument with Zod and enforce least-privilege scopes.
@@ -107,6 +143,7 @@ Hard boundaries:
 - Make AI-initiated actions transparent and auditable to the user; no hidden background mutations.
 
 ## Sub-agent collaboration instructions
+
 - Read this file before making changes, and re-verify actual repo state rather than assuming planned stack items exist.
 - Work in small, well-scoped tasks with one clear owner per file/area; do not overwrite another agent's in-flight work.
 - Agree on contracts (Zod schemas, TypeScript interfaces, IPC channel names) before splitting producer/consumer work across agents.
@@ -116,14 +153,19 @@ Hard boundaries:
 - Surface ambiguity and missing requirements instead of inventing behavior; especially do not invent HAYAT SRS content.
 
 ## Testing requirements
+
 - Vitest for unit and integration tests: application services, repositories (against isolated temporary SQLite databases), Zod schemas, and IPC contracts.
 - Playwright for end-to-end tests against the Electron app covering critical user flows and the preload/IPC boundary.
 - Test real behavior, not mock echoes; no placeholder tests, no tests that only assert stubbed return values.
 - Add tests for every new service, repository method, IPC channel, migration, and bug fix (regression test).
 - Tests must be deterministic and self-contained: clean up temporary DBs/files, and never depend on developer machine state, external services, or network access.
-- Once commands are configured, record the exact full-suite and focused single-test invocations in the Update rule section.
+- Full-suite verification commands:
+  - Unit/integration/renderer: `npm.cmd run test`
+  - Focused single file: `npx.cmd vitest run <path-to-test>`
+  - E2E desktop tests: `npm.cmd run test:e2e`
 
 ## Git conventions
+
 - `main` is the baseline branch; create feature branches from `main` and keep changes focused and atomic.
 - Use conventional commit messages (`feat:`, `fix:`, `docs:`, `test:`, `refactor:`, `chore:`).
 - Never commit secrets, local SQLite/DB files, `.env`, `node_modules`, or build artifacts; establish `.gitignore` before introducing such files.
@@ -132,6 +174,7 @@ Hard boundaries:
 - Update this file whenever executable commands, architecture, or conventions change (see Update rule).
 
 ## Feature implementation workflow
+
 1. Confirm the requirement against the HAYAT SRS (once available) or explicit user direction; do not invent scope.
 2. Define contracts first: Zod schemas, TypeScript types, and IPC channel names.
 3. If data changes: add a forward-only Drizzle schema change and migration.
@@ -144,6 +187,7 @@ Hard boundaries:
 10. Report exactly what was implemented and what was verified; never claim unverified completion.
 
 ## Definition of Done
+
 - Implemented end-to-end through the required layers with no bypasses: renderer → preload → IPC handler → application service → repository → database.
 - All IPC inputs validated with Zod; no direct SQLite access from renderer; business logic confined to application services; all DB access through repositories.
 - No fake, placeholder, or stub functionality; real loading, empty, and error states.

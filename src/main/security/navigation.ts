@@ -1,19 +1,46 @@
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { shell, type WebContents } from 'electron';
 
-const ALLOWED_EXTERNAL_HOSTS = new Set(['github.com', 'opencode.ai', 'electronjs.org', 'modelcontextprotocol.io']);
+const ALLOWED_EXTERNAL_HOSTS = new Set(['github.com', 'electronjs.org', 'modelcontextprotocol.io']);
 
 export interface RendererOriginPolicy {
   readonly isDev: boolean;
   readonly devUrl?: string;
+  readonly rendererFilePath: string;
+}
+
+function normalizeFsPath(filePath: string): string {
+  const resolved = resolve(filePath);
+  return process.platform === 'win32' ? resolved.toLowerCase() : resolved;
 }
 
 export function isTrustedRendererUrl(url: string, policy: RendererOriginPolicy): boolean {
-  if (url.startsWith('file://')) {
-    return true;
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return false;
   }
-  if (policy.isDev && policy.devUrl && url.startsWith(policy.devUrl)) {
-    return true;
+
+  if (parsed.protocol === 'file:') {
+    try {
+      return normalizeFsPath(fileURLToPath(parsed)) === normalizeFsPath(policy.rendererFilePath);
+    } catch {
+      return false;
+    }
   }
+
+  if (policy.isDev && policy.devUrl) {
+    try {
+      const devParsed = new URL(policy.devUrl);
+      const isHttp = devParsed.protocol === 'http:' || devParsed.protocol === 'https:';
+      return isHttp && parsed.origin === devParsed.origin;
+    } catch {
+      return false;
+    }
+  }
+
   return false;
 }
 

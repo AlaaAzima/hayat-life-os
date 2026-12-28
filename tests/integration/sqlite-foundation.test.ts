@@ -55,12 +55,14 @@ describe('SQLite foundation (integration)', () => {
   it('initializes defaults and persists settings and migrations across reopen', () => {
     expect(settingsService.get('theme')).toEqual({ value: 'system' });
     expect(settingsService.set('theme', 'dark')).toEqual({ key: 'theme', value: 'dark' });
-    expect(() => settingsService.set('theme', 'neon')).toThrowError(expect.objectContaining({ code: 'VALIDATION_ERROR' }));
+    expect(() => settingsService.set('theme', 'neon')).toThrowError(
+      expect.objectContaining({ code: 'VALIDATION_ERROR' }),
+    );
 
     const status = statusService.getSystemStatus();
     expect(status.appName).toBe('HAYAT');
     expect(status.integrity).toBe('ok');
-    expect(status.appliedMigrations).toBe(1);
+    expect(status.appliedMigrations).toBe(2);
     expect(status.databaseSizeBytes).toBeGreaterThan(0);
 
     handle.close();

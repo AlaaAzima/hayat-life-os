@@ -36,21 +36,32 @@ export class BackupRepository {
       closeSync(fd);
     }
     if (headerBuffer.toString('utf8') !== SQLITE_HEADER) {
-      return { valid: false, integrityMessage: 'File is not a SQLite database.', appliedMigrations: 0 };
+      return {
+        valid: false,
+        integrityMessage: 'File is not a SQLite database.',
+        appliedMigrations: 0,
+      };
     }
 
     const readonly = new Database(filePath, { readonly: true, fileMustExist: true });
     try {
       const integrityMessage = String(readonly.pragma('integrity_check', { simple: true }));
-      const row = readonly
-        .prepare('SELECT count(*) AS count FROM __drizzle_migrations')
-        .get() as { count: number } | undefined;
+      const row = readonly.prepare('SELECT count(*) AS count FROM __drizzle_migrations').get() as
+        { count: number } | undefined;
       const appliedMigrations = row?.count ?? 0;
       if (integrityMessage !== 'ok') {
-        return { valid: false, integrityMessage: 'Backup failed SQLite integrity check.', appliedMigrations };
+        return {
+          valid: false,
+          integrityMessage: 'Backup failed SQLite integrity check.',
+          appliedMigrations,
+        };
       }
       if (appliedMigrations !== expectedMigrations) {
-        return { valid: false, integrityMessage: 'Backup schema version does not match this application.', appliedMigrations };
+        return {
+          valid: false,
+          integrityMessage: 'Backup schema version does not match this application.',
+          appliedMigrations,
+        };
       }
       return { valid: true, integrityMessage: 'ok', appliedMigrations };
     } finally {

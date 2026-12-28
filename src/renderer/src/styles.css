@@ -1,45 +1,53 @@
-@import "tailwindcss";
-@import "tw-animate-css";
+@import 'tailwindcss';
+@import 'tw-animate-css';
 
 :root {
   --background: #f5f3ef;
-  --foreground: #1e1d1a;
+  --foreground: #242631;
   --card: #ffffff;
-  --card-foreground: #1e1d1a;
-  --primary: #1e1d1a;
-  --primary-foreground: #f5f3ef;
-  --secondary: #e8e5de;
-  --secondary-foreground: #1e1d1a;
-  --muted: #ebe8e1;
-  --muted-foreground: #5f5c55;
-  --accent: #e8e5de;
-  --accent-foreground: #1e1d1a;
-  --destructive: #a62626;
+  --card-foreground: #242631;
+  --primary: #6c63ff;
+  --primary-foreground: #ffffff;
+  --secondary: #ebe8e1;
+  --secondary-foreground: #242631;
+  --muted: #efece6;
+  --muted-foreground: #777985;
+  --accent: #eceaf9;
+  --accent-foreground: #242631;
+  --success: #7bae9b;
+  --success-foreground: #17231e;
+  --warning: #e8b56a;
+  --warning-foreground: #30200d;
+  --destructive: #d97979;
   --destructive-foreground: #ffffff;
-  --border: #d5d1c8;
-  --input: #d5d1c8;
-  --ring: #1e1d1a;
-  --radius: 0.625rem;
+  --border: #e6e3de;
+  --input: #d9d5ce;
+  --ring: #6c63ff;
+  --radius: 0.75rem;
 }
 
 .dark {
-  --background: #161614;
+  --background: #171923;
   --foreground: #f5f3ef;
-  --card: #20201d;
+  --card: #1f2230;
   --card-foreground: #f5f3ef;
-  --primary: #f5f3ef;
-  --primary-foreground: #161614;
-  --secondary: #2c2c28;
+  --primary: #6c63ff;
+  --primary-foreground: #ffffff;
+  --secondary: #282c3d;
   --secondary-foreground: #f5f3ef;
-  --muted: #2c2c28;
-  --muted-foreground: #a8a49b;
-  --accent: #2c2c28;
+  --muted: #242838;
+  --muted-foreground: #a6aab8;
+  --accent: #2c2f48;
   --accent-foreground: #f5f3ef;
-  --destructive: #e05a5a;
-  --destructive-foreground: #161614;
-  --border: #3a3a35;
-  --input: #3a3a35;
-  --ring: #f5f3ef;
+  --success: #7bae9b;
+  --success-foreground: #0f1b16;
+  --warning: #e8b56a;
+  --warning-foreground: #241808;
+  --destructive: #d97979;
+  --destructive-foreground: #1f0d0d;
+  --border: #2e3244;
+  --input: #363b50;
+  --ring: #8b84ff;
 }
 
 @theme inline {
@@ -55,6 +63,10 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
@@ -73,6 +85,12 @@
   body {
     background-color: var(--background);
     color: var(--foreground);
-    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-family:
+      Inter,
+      'Segoe UI',
+      system-ui,
+      -apple-system,
+      sans-serif;
+    font-variant-numeric: tabular-nums;
   }
 }

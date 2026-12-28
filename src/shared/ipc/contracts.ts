@@ -1,5 +1,54 @@
 import { z } from 'zod';
 import { IPC_CHANNELS } from './channels';
+import {
+  DeletedResponseSchema,
+  LifeAreaSchema,
+  LifeCreateAreaRequestSchema,
+  LifeCreateVisionRequestSchema,
+  LifeDeleteVisionRequestSchema,
+  LifeListAreasRequestSchema,
+  LifeListAreasResponseSchema,
+  LifeListVisionsResponseSchema,
+  LifeUpdateAreaRequestSchema,
+  LifeUpdateVisionRequestSchema,
+  LifeVisionSchema,
+} from './contracts/life';
+import {
+  GoalDetailSchema,
+  GoalsCreateMilestoneRequestSchema,
+  GoalsCreateRequestSchema,
+  GoalsDeleteMilestoneRequestSchema,
+  GoalsListRequestSchema,
+  GoalsListResponseSchema,
+  GoalsUpdateMilestoneRequestSchema,
+  GoalsUpdateRequestSchema,
+} from './contracts/goals';
+import {
+  ProjectDetailSchema,
+  ProjectsCreateMilestoneRequestSchema,
+  ProjectsCreateRequestSchema,
+  ProjectsDeleteMilestoneRequestSchema,
+  ProjectsListRequestSchema,
+  ProjectsListResponseSchema,
+  ProjectsUpdateMilestoneRequestSchema,
+  ProjectsUpdateRequestSchema,
+} from './contracts/projects';
+import {
+  OverviewSummaryResponseSchema,
+  TaskDetailSchema,
+  TasksCreateRequestSchema,
+  TasksDeleteRequestSchema,
+  TasksDependencyRequestSchema,
+  TasksListRequestSchema,
+  TasksListResponseSchema,
+  TasksPostponeRequestSchema,
+  TasksUpdateRequestSchema,
+} from './contracts/tasks';
+
+export * from './contracts/life';
+export * from './contracts/goals';
+export * from './contracts/projects';
+export * from './contracts/tasks';
 
 export const ThemeSchema = z.enum(['light', 'dark', 'system']);
 export type Theme = z.infer<typeof ThemeSchema>;
@@ -72,6 +121,114 @@ export const IPC_CONTRACTS = {
   [IPC_CHANNELS.BACKUP_RESTORE]: {
     request: BackupRestoreRequestSchema,
     response: BackupRestoreResponseSchema,
+  },
+  [IPC_CHANNELS.OVERVIEW_GET]: {
+    request: EmptyRequestSchema,
+    response: OverviewSummaryResponseSchema,
+  },
+  [IPC_CHANNELS.LIFE_LIST_AREAS]: {
+    request: LifeListAreasRequestSchema,
+    response: LifeListAreasResponseSchema,
+  },
+  [IPC_CHANNELS.LIFE_CREATE_AREA]: {
+    request: LifeCreateAreaRequestSchema,
+    response: LifeAreaSchema,
+  },
+  [IPC_CHANNELS.LIFE_UPDATE_AREA]: {
+    request: LifeUpdateAreaRequestSchema,
+    response: LifeAreaSchema,
+  },
+  [IPC_CHANNELS.LIFE_LIST_VISIONS]: {
+    request: EmptyRequestSchema,
+    response: LifeListVisionsResponseSchema,
+  },
+  [IPC_CHANNELS.LIFE_CREATE_VISION]: {
+    request: LifeCreateVisionRequestSchema,
+    response: LifeVisionSchema,
+  },
+  [IPC_CHANNELS.LIFE_UPDATE_VISION]: {
+    request: LifeUpdateVisionRequestSchema,
+    response: LifeVisionSchema,
+  },
+  [IPC_CHANNELS.LIFE_DELETE_VISION]: {
+    request: LifeDeleteVisionRequestSchema,
+    response: DeletedResponseSchema,
+  },
+  [IPC_CHANNELS.GOALS_LIST]: {
+    request: GoalsListRequestSchema,
+    response: GoalsListResponseSchema,
+  },
+  [IPC_CHANNELS.GOALS_CREATE]: {
+    request: GoalsCreateRequestSchema,
+    response: GoalDetailSchema,
+  },
+  [IPC_CHANNELS.GOALS_UPDATE]: {
+    request: GoalsUpdateRequestSchema,
+    response: GoalDetailSchema,
+  },
+  [IPC_CHANNELS.GOALS_CREATE_MILESTONE]: {
+    request: GoalsCreateMilestoneRequestSchema,
+    response: GoalDetailSchema,
+  },
+  [IPC_CHANNELS.GOALS_UPDATE_MILESTONE]: {
+    request: GoalsUpdateMilestoneRequestSchema,
+    response: GoalDetailSchema,
+  },
+  [IPC_CHANNELS.GOALS_DELETE_MILESTONE]: {
+    request: GoalsDeleteMilestoneRequestSchema,
+    response: GoalDetailSchema,
+  },
+  [IPC_CHANNELS.PROJECTS_LIST]: {
+    request: ProjectsListRequestSchema,
+    response: ProjectsListResponseSchema,
+  },
+  [IPC_CHANNELS.PROJECTS_CREATE]: {
+    request: ProjectsCreateRequestSchema,
+    response: ProjectDetailSchema,
+  },
+  [IPC_CHANNELS.PROJECTS_UPDATE]: {
+    request: ProjectsUpdateRequestSchema,
+    response: ProjectDetailSchema,
+  },
+  [IPC_CHANNELS.PROJECTS_CREATE_MILESTONE]: {
+    request: ProjectsCreateMilestoneRequestSchema,
+    response: ProjectDetailSchema,
+  },
+  [IPC_CHANNELS.PROJECTS_UPDATE_MILESTONE]: {
+    request: ProjectsUpdateMilestoneRequestSchema,
+    response: ProjectDetailSchema,
+  },
+  [IPC_CHANNELS.PROJECTS_DELETE_MILESTONE]: {
+    request: ProjectsDeleteMilestoneRequestSchema,
+    response: ProjectDetailSchema,
+  },
+  [IPC_CHANNELS.TASKS_LIST]: {
+    request: TasksListRequestSchema,
+    response: TasksListResponseSchema,
+  },
+  [IPC_CHANNELS.TASKS_CREATE]: {
+    request: TasksCreateRequestSchema,
+    response: TaskDetailSchema,
+  },
+  [IPC_CHANNELS.TASKS_UPDATE]: {
+    request: TasksUpdateRequestSchema,
+    response: TaskDetailSchema,
+  },
+  [IPC_CHANNELS.TASKS_POSTPONE]: {
+    request: TasksPostponeRequestSchema,
+    response: TaskDetailSchema,
+  },
+  [IPC_CHANNELS.TASKS_ADD_DEPENDENCY]: {
+    request: TasksDependencyRequestSchema,
+    response: TaskDetailSchema,
+  },
+  [IPC_CHANNELS.TASKS_REMOVE_DEPENDENCY]: {
+    request: TasksDependencyRequestSchema,
+    response: TaskDetailSchema,
+  },
+  [IPC_CHANNELS.TASKS_DELETE]: {
+    request: TasksDeleteRequestSchema,
+    response: DeletedResponseSchema,
   },
 } as const;
 

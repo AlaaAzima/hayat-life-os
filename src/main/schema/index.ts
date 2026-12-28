@@ -1,12 +1,5 @@
-import { sqliteTable, text } from 'drizzle-orm/sqlite-core';
-
-export const appSettings = sqliteTable('app_settings', {
-  key: text('key').primaryKey(),
-  value: text('value').notNull(),
-  updatedAt: text('updated_at').notNull(),
-});
-
-export const appMeta = sqliteTable('app_meta', {
-  key: text('key').primaryKey(),
-  value: text('value').notNull(),
-});
+export * from './foundation';
+export * from './life';
+export * from './goals';
+export * from './projects';
+export * from './tasks';

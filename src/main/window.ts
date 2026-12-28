@@ -40,7 +40,7 @@ export function createMainWindow(policy: RendererOriginPolicy): BrowserWindow {
   if (policy.isDev && policy.devUrl) {
     void window.loadURL(policy.devUrl);
   } else {
-    void window.loadFile(join(__dirname, '../renderer/index.html'));
+    void window.loadFile(policy.rendererFilePath);
   }
 
   return window;

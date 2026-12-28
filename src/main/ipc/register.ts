@@ -1,29 +1,14 @@
 import { ipcMain, type IpcMainInvokeEvent } from 'electron';
 import { IPC_CHANNEL_LIST, type IpcChannel } from '@shared/ipc/channels';
-import type { IPC_CHANNELS } from '@shared/ipc/channels';
 import { IPC_CONTRACTS, type IpcRequest, type IpcResponse } from '@shared/ipc/contracts';
 import { ipcFailure, ipcSuccess, type IpcResult } from '@shared/ipc/errors';
 import { AppError, mapUnknownError, validationError } from '../db/errors';
 import { isValidRendererSender } from '../security/ipc';
 import type { RendererOriginPolicy } from '../security/navigation';
 
-export interface IpcServiceHandlers {
-  [IPC_CHANNELS.APP_GET_SYSTEM_STATUS]: (
-    payload: IpcRequest<typeof IPC_CHANNELS.APP_GET_SYSTEM_STATUS>,
-  ) => IpcResponse<typeof IPC_CHANNELS.APP_GET_SYSTEM_STATUS>;
-  [IPC_CHANNELS.SETTINGS_GET]: (
-    payload: IpcRequest<typeof IPC_CHANNELS.SETTINGS_GET>,
-  ) => IpcResponse<typeof IPC_CHANNELS.SETTINGS_GET>;
-  [IPC_CHANNELS.SETTINGS_SET]: (
-    payload: IpcRequest<typeof IPC_CHANNELS.SETTINGS_SET>,
-  ) => IpcResponse<typeof IPC_CHANNELS.SETTINGS_SET>;
-  [IPC_CHANNELS.BACKUP_CREATE]: (
-    payload: IpcRequest<typeof IPC_CHANNELS.BACKUP_CREATE>,
-  ) => Promise<IpcResponse<typeof IPC_CHANNELS.BACKUP_CREATE>>;
-  [IPC_CHANNELS.BACKUP_RESTORE]: (
-    payload: IpcRequest<typeof IPC_CHANNELS.BACKUP_RESTORE>,
-  ) => Promise<IpcResponse<typeof IPC_CHANNELS.BACKUP_RESTORE>>;
-}
+export type IpcServiceHandlers = {
+  readonly [C in IpcChannel]: (payload: IpcRequest<C>) => IpcResponse<C> | Promise<IpcResponse<C>>;
+};
 
 export async function dispatchIpc<C extends IpcChannel>(
   channel: C,

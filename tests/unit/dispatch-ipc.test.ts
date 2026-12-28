@@ -6,15 +6,10 @@ import { AppError } from '@main/db/errors';
 describe('dispatchIpc', () => {
   it('rejects unauthorized renderer senders before parsing', async () => {
     let called = false;
-    const result = await dispatchIpc(
-      IPC_CHANNELS.SETTINGS_GET,
-      { key: 'theme' },
-      false,
-      () => {
-        called = true;
-        return { value: 'dark' };
-      },
-    );
+    const result = await dispatchIpc(IPC_CHANNELS.SETTINGS_GET, { key: 'theme' }, false, () => {
+      called = true;
+      return { value: 'dark' };
+    });
     expect(called).toBe(false);
     expect(result.ok).toBe(false);
     if (!result.ok) {

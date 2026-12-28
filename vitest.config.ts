@@ -30,12 +30,11 @@ export default defineConfig({
       },
       {
         resolve: { alias },
-        test: {
-        name: 'renderer',
-        environment: 'jsdom',
-        esbuild: { jsx: 'automatic' },
         plugins: [react()],
-        include: ['tests/renderer/**/*.test.tsx'],
+        test: {
+          name: 'renderer',
+          environment: 'jsdom',
+          include: ['tests/renderer/**/*.test.tsx'],
           setupFiles: ['tests/renderer/setup.ts'],
         },
       },

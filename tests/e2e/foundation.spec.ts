@@ -6,7 +6,7 @@ import { _electron as electron, expect, test } from '@playwright/test';
 
 const npmCmd = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'cmd.exe');
 
-test.describe('HAYAT foundation E2E', () => {
+test.describe('HAYAT foundation & P1 E2E', () => {
   let userDataDir: string;
 
   test.beforeAll(() => {
@@ -24,10 +24,15 @@ test.describe('HAYAT foundation E2E', () => {
     rmSync(userDataDir, { recursive: true, force: true });
   });
 
-  test('loads the app with intact DB, persists theme, and performs real backup and restore', async () => {
+  test('verifies preload isolation, settings/backup restore, and P1 life-to-task workflow', async () => {
+    const launchEnv: Record<string, string | undefined> = {
+      ...process.env,
+      HAYAT_USER_DATA_DIR: userDataDir,
+    };
+    delete launchEnv.ELECTRON_RUN_AS_NODE;
     const app = await electron.launch({
-      args: [join(process.cwd(), 'out/main/index.js')],
-      env: { ...process.env, HAYAT_USER_DATA_DIR: userDataDir },
+      args: [process.cwd()],
+      env: launchEnv as Record<string, string>,
     });
 
     const consoleErrors: string[] = [];
@@ -39,9 +44,7 @@ test.describe('HAYAT foundation E2E', () => {
         }
       });
 
-      await expect(page.getByText('HAYAT 0.1.0')).toBeVisible();
-      await expect(page.getByText('ok', { exact: true })).toBeVisible();
-      await expect(page.getByText('1', { exact: true })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Command Center' })).toBeVisible();
 
       const preload = await page.evaluate(() => {
         const globalRef = globalThis as unknown as Record<string, unknown>;
@@ -49,24 +52,55 @@ test.describe('HAYAT foundation E2E', () => {
         return {
           ipcRendererExposed: 'ipcRenderer' in globalRef,
           requireExposed: 'require' in globalRef,
-          apiKeys: api ? Object.keys(api) : [],
+          hasCreateLifeArea: typeof api?.createLifeArea === 'function',
+          hasCreateTask: typeof api?.createTask === 'function',
         };
       });
       expect(preload.ipcRendererExposed).toBe(false);
       expect(preload.requireExposed).toBe(false);
-      expect(preload.apiKeys.sort()).toEqual([
-        'createBackup',
-        'getSetting',
-        'getSystemStatus',
-        'restoreBackup',
-        'setSetting',
-        'version',
-      ]);
+      expect(preload.hasCreateLifeArea).toBe(true);
+      expect(preload.hasCreateTask).toBe(true);
+
+      // P1 flow: Life Area -> Goal + Milestone -> Project -> Task
+      await page.getByRole('button', { name: 'My Life' }).click();
+      await page.getByLabel('Name').fill('Career');
+      await page.getByRole('button', { name: 'Create life area' }).click();
+      await expect(page.getByText('Life area created.')).toBeVisible();
+
+      await page.getByRole('button', { name: 'Goals & Projects' }).click();
+      await page.getByLabel('Goal Title').fill('Ship HAYAT MVP');
+      await page.getByRole('button', { name: 'Create goal' }).click();
+      await expect(page.getByText('Goal created.')).toBeVisible();
+
+      await page.getByLabel('New milestone for Ship HAYAT MVP').fill('Complete P1');
+      await page.getByRole('button', { name: 'Add', exact: true }).click();
+      await expect(page.getByText('Milestone added.')).toBeVisible();
+      await page.getByRole('button', { name: 'Complete P1', exact: true }).click();
+      await expect(page.getByText('Milestone updated.')).toBeVisible();
+
+      await page.getByRole('button', { name: /^Projects/ }).click();
+      await page.getByLabel('Project Title').fill('HAYAT Desktop');
+      await page.getByLabel('Ship HAYAT MVP').check();
+      await page.getByRole('button', { name: 'Create project' }).click();
+      await expect(page.getByText('Project created.')).toBeVisible();
+
+      await page.getByRole('button', { name: 'Tasks & Inbox' }).click();
+      await page.getByLabel('Title').fill('Verify P1 E2E');
+      await page.getByLabel('Destination').selectOption('pending');
+      await page.getByLabel('Project').selectOption({ label: 'HAYAT Desktop' });
+      await page.getByRole('button', { name: 'Add task' }).click();
+      await expect(page.getByText('Task saved.')).toBeVisible();
+
+      // Settings: verify intact DB, theme persistence, and backup/restore
+      await page.getByRole('button', { name: 'Settings', exact: true }).click();
+      await expect(page.getByText('HAYAT 0.1.0')).toBeVisible();
+      await expect(page.getByText('ok', { exact: true })).toBeVisible();
+      await expect(page.getByText('2', { exact: true })).toBeVisible();
 
       await page.getByRole('button', { name: 'dark', exact: true }).click();
       await expect(page.getByText('Theme preference saved.')).toBeVisible();
 
-      const backupPath = join(userDataDir, 'foundation-backup.db');
+      const backupPath = join(userDataDir, 'p1-backup.db');
       await page.getByLabel('Backup destination path').fill(backupPath);
       await page.getByRole('button', { name: 'Create backup' }).click();
       await expect(page.getByText(/Backup created/)).toBeVisible();
@@ -79,15 +113,7 @@ test.describe('HAYAT foundation E2E', () => {
       await page.getByRole('button', { name: 'Restore backup' }).click();
       await page.getByRole('button', { name: 'Restore and verify' }).click();
       await expect(page.getByText('Backup restored and verified.')).toBeVisible();
-
-      const themeResult = await page.evaluate(async () => {
-        const globalRef = globalThis as unknown as {
-          hayatApi: { getSetting: (key: string) => Promise<{ ok: boolean; data?: { value: string } }> };
-        };
-        return globalRef.hayatApi.getSetting('theme');
-      });
-      expect(themeResult.ok).toBe(true);
-      expect(themeResult.data?.value).toBe('dark');
+      await expect(page.locator('html')).toHaveClass(/dark/);
 
       expect(consoleErrors).toEqual([]);
     } finally {

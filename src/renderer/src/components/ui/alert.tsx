@@ -5,11 +5,7 @@ export interface AlertProps extends React.HTMLAttributes<HTMLDivElement> {
   readonly variant?: 'default' | 'destructive';
 }
 
-export function Alert({
-  className,
-  variant = 'default',
-  ...props
-}: AlertProps): React.JSX.Element {
+export function Alert({ className, variant = 'default', ...props }: AlertProps): React.JSX.Element {
   return (
     <div
       role="alert"

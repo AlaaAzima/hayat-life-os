@@ -1,7 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import { IPC_API_VERSION, IPC_CHANNELS, type IpcChannel } from '@shared/ipc/channels';
-import type { SettingKey } from '@shared/ipc/contracts';
-import type { IpcRequest, IpcResponse } from '@shared/ipc/contracts';
+import type { IpcRequest, IpcResponse, SettingKey } from '@shared/ipc/contracts';
 import type { IpcResult } from '@shared/ipc/errors';
 import type { HayatApi } from '@shared/ipc/api';
 
@@ -12,17 +11,53 @@ function invoke<C extends IpcChannel>(
   return ipcRenderer.invoke(channel, payload) as Promise<IpcResult<IpcResponse<C>>>;
 }
 
-export const hayatApi: HayatApi = Object.freeze({
+const apiImpl: HayatApi = {
   version: IPC_API_VERSION,
   getSystemStatus: () => invoke(IPC_CHANNELS.APP_GET_SYSTEM_STATUS, {}),
   getSetting: (key: SettingKey) => invoke(IPC_CHANNELS.SETTINGS_GET, { key }),
-  setSetting: (key: SettingKey, value: string) =>
-    invoke(IPC_CHANNELS.SETTINGS_SET, { key, value }),
+  setSetting: (
+    key: IpcRequest<typeof IPC_CHANNELS.SETTINGS_SET>['key'],
+    value: IpcRequest<typeof IPC_CHANNELS.SETTINGS_SET>['value'],
+  ) => invoke(IPC_CHANNELS.SETTINGS_SET, { key, value }),
   createBackup: (destinationPath: string) =>
     invoke(IPC_CHANNELS.BACKUP_CREATE, { destinationPath }),
   restoreBackup: (filePath: string, confirm: true) =>
     invoke(IPC_CHANNELS.BACKUP_RESTORE, { filePath, confirm }),
-});
+
+  getOverview: () => invoke(IPC_CHANNELS.OVERVIEW_GET, {}),
+
+  listLifeAreas: (input = {}) => invoke(IPC_CHANNELS.LIFE_LIST_AREAS, input),
+  createLifeArea: (input) => invoke(IPC_CHANNELS.LIFE_CREATE_AREA, input),
+  updateLifeArea: (input) => invoke(IPC_CHANNELS.LIFE_UPDATE_AREA, input),
+  listLifeVisions: () => invoke(IPC_CHANNELS.LIFE_LIST_VISIONS, {}),
+  createLifeVision: (input) => invoke(IPC_CHANNELS.LIFE_CREATE_VISION, input),
+  updateLifeVision: (input) => invoke(IPC_CHANNELS.LIFE_UPDATE_VISION, input),
+  deleteLifeVision: (id) => invoke(IPC_CHANNELS.LIFE_DELETE_VISION, { id }),
+
+  listGoals: (input = {}) => invoke(IPC_CHANNELS.GOALS_LIST, input),
+  createGoal: (input) => invoke(IPC_CHANNELS.GOALS_CREATE, input),
+  updateGoal: (input) => invoke(IPC_CHANNELS.GOALS_UPDATE, input),
+  createGoalMilestone: (input) => invoke(IPC_CHANNELS.GOALS_CREATE_MILESTONE, input),
+  updateGoalMilestone: (input) => invoke(IPC_CHANNELS.GOALS_UPDATE_MILESTONE, input),
+  deleteGoalMilestone: (id) => invoke(IPC_CHANNELS.GOALS_DELETE_MILESTONE, { id }),
+
+  listProjects: (input = {}) => invoke(IPC_CHANNELS.PROJECTS_LIST, input),
+  createProject: (input) => invoke(IPC_CHANNELS.PROJECTS_CREATE, input),
+  updateProject: (input) => invoke(IPC_CHANNELS.PROJECTS_UPDATE, input),
+  createProjectMilestone: (input) => invoke(IPC_CHANNELS.PROJECTS_CREATE_MILESTONE, input),
+  updateProjectMilestone: (input) => invoke(IPC_CHANNELS.PROJECTS_UPDATE_MILESTONE, input),
+  deleteProjectMilestone: (id) => invoke(IPC_CHANNELS.PROJECTS_DELETE_MILESTONE, { id }),
+
+  listTasks: (input = {}) => invoke(IPC_CHANNELS.TASKS_LIST, input),
+  createTask: (input) => invoke(IPC_CHANNELS.TASKS_CREATE, input),
+  updateTask: (input) => invoke(IPC_CHANNELS.TASKS_UPDATE, input),
+  postponeTask: (input) => invoke(IPC_CHANNELS.TASKS_POSTPONE, input),
+  addTaskDependency: (input) => invoke(IPC_CHANNELS.TASKS_ADD_DEPENDENCY, input),
+  removeTaskDependency: (input) => invoke(IPC_CHANNELS.TASKS_REMOVE_DEPENDENCY, input),
+  deleteTask: (id) => invoke(IPC_CHANNELS.TASKS_DELETE, { id }),
+};
+
+export const hayatApi: HayatApi = Object.freeze(apiImpl);
 
 export function exposeHayatApi(): void {
   contextBridge.exposeInMainWorld('hayatApi', hayatApi);

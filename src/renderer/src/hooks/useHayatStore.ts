@@ -1,0 +1,371 @@
+import { create } from 'zustand';
+import {
+  ThemeSchema,
+  type AppSystemStatus,
+  type BackupCreateResponse,
+  type GoalDetail,
+  type IpcRequest,
+  type LifeAreaSummary,
+  type LifeVision,
+  type OverviewSummary,
+  type ProjectDetail,
+  type TaskDetail,
+  type TaskTag,
+  type TaskViewFilter,
+  type Theme,
+} from '@shared/ipc/contracts';
+import type { IPC_CHANNELS } from '@shared/ipc/channels';
+import { getHayatApi } from '@/lib/ipc';
+
+export type NavSection = 'command' | 'life' | 'goals' | 'tasks' | 'settings';
+
+interface HayatState {
+  activeSection: NavSection;
+  sidebarCollapsed: boolean;
+  taskView: TaskViewFilter;
+  taskSearch: string;
+  loading: boolean;
+  busy: boolean;
+  error: string | null;
+  notice: string | null;
+
+  status: AppSystemStatus | null;
+  theme: Theme | null;
+  lastBackup: BackupCreateResponse | null;
+
+  overview: OverviewSummary | null;
+  lifeAreas: LifeAreaSummary[];
+  includeArchivedAreas: boolean;
+  lifeVisions: LifeVision[];
+  goals: GoalDetail[];
+  includeArchivedGoals: boolean;
+  projects: ProjectDetail[];
+  includeArchivedProjects: boolean;
+  tasks: TaskDetail[];
+  tags: TaskTag[];
+
+  setActiveSection: (section: NavSection) => void;
+  toggleSidebar: () => void;
+  setTaskView: (view: TaskViewFilter) => void;
+  setTaskSearch: (search: string) => void;
+  setIncludeArchivedAreas: (value: boolean) => Promise<void>;
+  setIncludeArchivedGoals: (value: boolean) => Promise<void>;
+  setIncludeArchivedProjects: (value: boolean) => Promise<void>;
+  clearFeedback: () => void;
+
+  loadAll: () => Promise<void>;
+  refreshWorkspaceData: () => Promise<void>;
+
+  setTheme: (value: Theme) => Promise<void>;
+  createBackup: (destinationPath: string) => Promise<void>;
+  restoreBackup: (filePath: string) => Promise<void>;
+
+  createLifeArea: (input: IpcRequest<typeof IPC_CHANNELS.LIFE_CREATE_AREA>) => Promise<boolean>;
+  updateLifeArea: (input: IpcRequest<typeof IPC_CHANNELS.LIFE_UPDATE_AREA>) => Promise<boolean>;
+  createLifeVision: (input: IpcRequest<typeof IPC_CHANNELS.LIFE_CREATE_VISION>) => Promise<boolean>;
+  updateLifeVision: (input: IpcRequest<typeof IPC_CHANNELS.LIFE_UPDATE_VISION>) => Promise<boolean>;
+  deleteLifeVision: (id: string) => Promise<boolean>;
+
+  createGoal: (input: IpcRequest<typeof IPC_CHANNELS.GOALS_CREATE>) => Promise<boolean>;
+  updateGoal: (input: IpcRequest<typeof IPC_CHANNELS.GOALS_UPDATE>) => Promise<boolean>;
+  createGoalMilestone: (
+    input: IpcRequest<typeof IPC_CHANNELS.GOALS_CREATE_MILESTONE>,
+  ) => Promise<boolean>;
+  updateGoalMilestone: (
+    input: IpcRequest<typeof IPC_CHANNELS.GOALS_UPDATE_MILESTONE>,
+  ) => Promise<boolean>;
+  deleteGoalMilestone: (id: string) => Promise<boolean>;
+
+  createProject: (input: IpcRequest<typeof IPC_CHANNELS.PROJECTS_CREATE>) => Promise<boolean>;
+  updateProject: (input: IpcRequest<typeof IPC_CHANNELS.PROJECTS_UPDATE>) => Promise<boolean>;
+  createProjectMilestone: (
+    input: IpcRequest<typeof IPC_CHANNELS.PROJECTS_CREATE_MILESTONE>,
+  ) => Promise<boolean>;
+  updateProjectMilestone: (
+    input: IpcRequest<typeof IPC_CHANNELS.PROJECTS_UPDATE_MILESTONE>,
+  ) => Promise<boolean>;
+  deleteProjectMilestone: (id: string) => Promise<boolean>;
+
+  createTask: (input: IpcRequest<typeof IPC_CHANNELS.TASKS_CREATE>) => Promise<boolean>;
+  updateTask: (input: IpcRequest<typeof IPC_CHANNELS.TASKS_UPDATE>) => Promise<boolean>;
+  postponeTask: (input: IpcRequest<typeof IPC_CHANNELS.TASKS_POSTPONE>) => Promise<boolean>;
+  addTaskDependency: (
+    input: IpcRequest<typeof IPC_CHANNELS.TASKS_ADD_DEPENDENCY>,
+  ) => Promise<boolean>;
+  removeTaskDependency: (
+    input: IpcRequest<typeof IPC_CHANNELS.TASKS_REMOVE_DEPENDENCY>,
+  ) => Promise<boolean>;
+  deleteTask: (id: string) => Promise<boolean>;
+}
+
+function formatError(error: { code: string; message: string }): string {
+  return `${error.code}: ${error.message}`;
+}
+
+export const useHayatStore = create<HayatState>((set, get) => {
+  async function fetchDomainState(): Promise<void> {
+    const api = getHayatApi();
+    const state = get();
+    const [overviewRes, areasRes, visionsRes, goalsRes, projectsRes, tasksRes] = await Promise.all([
+      api.getOverview(),
+      api.listLifeAreas({ includeArchived: state.includeArchivedAreas }),
+      api.listLifeVisions(),
+      api.listGoals({ includeArchived: state.includeArchivedGoals }),
+      api.listProjects({ includeArchived: state.includeArchivedProjects }),
+      api.listTasks({
+        view: state.taskView,
+        ...(state.taskSearch.trim() ? { search: state.taskSearch.trim() } : {}),
+      }),
+    ]);
+
+    const firstFailure = [overviewRes, areasRes, visionsRes, goalsRes, projectsRes, tasksRes].find(
+      (r) => !r.ok,
+    );
+    if (firstFailure && !firstFailure.ok) {
+      set({ error: formatError(firstFailure.error) });
+      return;
+    }
+
+    if (
+      overviewRes.ok &&
+      areasRes.ok &&
+      visionsRes.ok &&
+      goalsRes.ok &&
+      projectsRes.ok &&
+      tasksRes.ok
+    ) {
+      set({
+        overview: overviewRes.data,
+        lifeAreas: areasRes.data.areas,
+        lifeVisions: visionsRes.data.visions,
+        goals: goalsRes.data.goals,
+        projects: projectsRes.data.projects,
+        tasks: tasksRes.data.tasks,
+        tags: tasksRes.data.tags,
+      });
+    }
+  }
+
+  async function runMutation<T>(
+    operation: () => Promise<
+      { ok: true; data: T } | { ok: false; error: { code: string; message: string } }
+    >,
+    successMessage: string,
+  ): Promise<boolean> {
+    set({ busy: true, error: null, notice: null });
+    try {
+      const result = await operation();
+      if (!result.ok) {
+        set({ busy: false, error: formatError(result.error) });
+        return false;
+      }
+      await fetchDomainState();
+      set({ busy: false, notice: successMessage });
+      return true;
+    } catch (error) {
+      set({
+        busy: false,
+        error: error instanceof Error ? error.message : 'Operation failed.',
+      });
+      return false;
+    }
+  }
+
+  return {
+    activeSection: 'command',
+    sidebarCollapsed: false,
+    taskView: 'inbox',
+    taskSearch: '',
+    loading: true,
+    busy: false,
+    error: null,
+    notice: null,
+
+    status: null,
+    theme: null,
+    lastBackup: null,
+
+    overview: null,
+    lifeAreas: [],
+    includeArchivedAreas: false,
+    lifeVisions: [],
+    goals: [],
+    includeArchivedGoals: false,
+    projects: [],
+    includeArchivedProjects: false,
+    tasks: [],
+    tags: [],
+
+    setActiveSection: (activeSection) => set({ activeSection }),
+    toggleSidebar: () => set((state) => ({ sidebarCollapsed: !state.sidebarCollapsed })),
+    setTaskView: (taskView) => {
+      set({ taskView });
+      void get().refreshWorkspaceData();
+    },
+    setTaskSearch: (taskSearch) => {
+      set({ taskSearch });
+      void get().refreshWorkspaceData();
+    },
+    setIncludeArchivedAreas: async (value) => {
+      set({ includeArchivedAreas: value });
+      await get().refreshWorkspaceData();
+    },
+    setIncludeArchivedGoals: async (value) => {
+      set({ includeArchivedGoals: value });
+      await get().refreshWorkspaceData();
+    },
+    setIncludeArchivedProjects: async (value) => {
+      set({ includeArchivedProjects: value });
+      await get().refreshWorkspaceData();
+    },
+    clearFeedback: () => set({ error: null, notice: null }),
+
+    loadAll: async () => {
+      set({ loading: true, error: null, notice: null });
+      try {
+        const api = getHayatApi();
+        const [statusRes, themeRes] = await Promise.all([
+          api.getSystemStatus(),
+          api.getSetting('theme'),
+        ]);
+        if (!statusRes.ok) {
+          set({ loading: false, error: formatError(statusRes.error) });
+          return;
+        }
+        if (!themeRes.ok) {
+          set({ loading: false, error: formatError(themeRes.error) });
+          return;
+        }
+        const parsedTheme = ThemeSchema.safeParse(themeRes.data.value);
+        set({
+          status: statusRes.data,
+          theme: parsedTheme.success ? parsedTheme.data : 'system',
+        });
+        await fetchDomainState();
+        set({ loading: false });
+      } catch (error) {
+        set({
+          loading: false,
+          error: error instanceof Error ? error.message : 'Unable to reach the application API.',
+        });
+      }
+    },
+
+    refreshWorkspaceData: async () => {
+      try {
+        await fetchDomainState();
+      } catch (error) {
+        set({
+          error: error instanceof Error ? error.message : 'Unable to refresh workspace data.',
+        });
+      }
+    },
+
+    setTheme: async (value) => {
+      set({ busy: true, error: null, notice: null });
+      try {
+        const result = await getHayatApi().setSetting('theme', value);
+        if (!result.ok) {
+          set({ busy: false, error: formatError(result.error) });
+          return;
+        }
+        set({ busy: false, theme: result.data.value, notice: 'Theme preference saved.' });
+      } catch (error) {
+        set({
+          busy: false,
+          error: error instanceof Error ? error.message : 'Unable to save the theme preference.',
+        });
+      }
+    },
+
+    createBackup: async (destinationPath) => {
+      set({ busy: true, error: null, notice: null });
+      try {
+        const result = await getHayatApi().createBackup(destinationPath.trim());
+        if (!result.ok) {
+          set({ busy: false, error: formatError(result.error) });
+          return;
+        }
+        set({
+          busy: false,
+          lastBackup: result.data,
+          notice: `Backup created (${result.data.sizeBytes} bytes).`,
+        });
+      } catch (error) {
+        set({
+          busy: false,
+          error: error instanceof Error ? error.message : 'Unable to create the backup.',
+        });
+      }
+    },
+
+    restoreBackup: async (filePath) => {
+      set({ busy: true, error: null, notice: null });
+      try {
+        const result = await getHayatApi().restoreBackup(filePath.trim(), true);
+        if (!result.ok) {
+          set({ busy: false, error: formatError(result.error) });
+          return;
+        }
+        const [statusRes, themeRes] = await Promise.all([
+          getHayatApi().getSystemStatus(),
+          getHayatApi().getSetting('theme'),
+        ]);
+        const parsedTheme = themeRes.ok ? ThemeSchema.safeParse(themeRes.data.value) : null;
+        await fetchDomainState();
+        set((state) => ({
+          busy: false,
+          notice: 'Backup restored and verified.',
+          status: statusRes.ok ? statusRes.data : state.status,
+          theme: parsedTheme?.success ? parsedTheme.data : state.theme,
+        }));
+      } catch (error) {
+        set({
+          busy: false,
+          error: error instanceof Error ? error.message : 'Unable to restore the backup.',
+        });
+      }
+    },
+
+    createLifeArea: (input) =>
+      runMutation(() => getHayatApi().createLifeArea(input), 'Life area created.'),
+    updateLifeArea: (input) =>
+      runMutation(() => getHayatApi().updateLifeArea(input), 'Life area updated.'),
+    createLifeVision: (input) =>
+      runMutation(() => getHayatApi().createLifeVision(input), 'Life vision saved.'),
+    updateLifeVision: (input) =>
+      runMutation(() => getHayatApi().updateLifeVision(input), 'Life vision updated.'),
+    deleteLifeVision: (id) =>
+      runMutation(() => getHayatApi().deleteLifeVision(id), 'Life vision removed.'),
+
+    createGoal: (input) => runMutation(() => getHayatApi().createGoal(input), 'Goal created.'),
+    updateGoal: (input) => runMutation(() => getHayatApi().updateGoal(input), 'Goal updated.'),
+    createGoalMilestone: (input) =>
+      runMutation(() => getHayatApi().createGoalMilestone(input), 'Milestone added.'),
+    updateGoalMilestone: (input) =>
+      runMutation(() => getHayatApi().updateGoalMilestone(input), 'Milestone updated.'),
+    deleteGoalMilestone: (id) =>
+      runMutation(() => getHayatApi().deleteGoalMilestone(id), 'Milestone removed.'),
+
+    createProject: (input) =>
+      runMutation(() => getHayatApi().createProject(input), 'Project created.'),
+    updateProject: (input) =>
+      runMutation(() => getHayatApi().updateProject(input), 'Project updated.'),
+    createProjectMilestone: (input) =>
+      runMutation(() => getHayatApi().createProjectMilestone(input), 'Project milestone added.'),
+    updateProjectMilestone: (input) =>
+      runMutation(() => getHayatApi().updateProjectMilestone(input), 'Project milestone updated.'),
+    deleteProjectMilestone: (id) =>
+      runMutation(() => getHayatApi().deleteProjectMilestone(id), 'Project milestone removed.'),
+
+    createTask: (input) => runMutation(() => getHayatApi().createTask(input), 'Task saved.'),
+    updateTask: (input) => runMutation(() => getHayatApi().updateTask(input), 'Task updated.'),
+    postponeTask: (input) =>
+      runMutation(() => getHayatApi().postponeTask(input), 'Task postponed.'),
+    addTaskDependency: (input) =>
+      runMutation(() => getHayatApi().addTaskDependency(input), 'Dependency added.'),
+    removeTaskDependency: (input) =>
+      runMutation(() => getHayatApi().removeTaskDependency(input), 'Dependency removed.'),
+    deleteTask: (id) => runMutation(() => getHayatApi().deleteTask(id), 'Task deleted.'),
+  };
+});

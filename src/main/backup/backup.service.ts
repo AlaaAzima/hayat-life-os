@@ -18,7 +18,7 @@ export class BackupService {
   constructor(private readonly deps: BackupServiceDependencies) {}
 
   private validatePath(rawPath: string, label: string): string {
-    if (!rawPath || !rawPath.startsWith('/') && !/^[A-Za-z]:[\\/]/.test(rawPath)) {
+    if (!rawPath || (!rawPath.startsWith('/') && !/^[A-Za-z]:[\\/]/.test(rawPath))) {
       throw new AppError('VALIDATION_ERROR', `${label} must be an absolute path.`);
     }
     const normalized = resolve(rawPath);
@@ -49,7 +49,10 @@ export class BackupService {
 
   async restoreBackup(rawFilePath: string, confirm: boolean): Promise<BackupRestoreResponse> {
     if (confirm !== true) {
-      throw new AppError('CONFIRMATION_REQUIRED', 'Restoring a backup requires explicit confirmation.');
+      throw new AppError(
+        'CONFIRMATION_REQUIRED',
+        'Restoring a backup requires explicit confirmation.',
+      );
     }
     const filePath = this.validatePath(rawFilePath, 'Backup file');
     if (!existsSync(filePath)) {
@@ -83,7 +86,10 @@ export class BackupService {
           this.deps.handle.replaceDatabaseFile(safetyPath);
           applyMigrations(this.deps.handle, this.deps.migrationsFolder);
         } catch {
-          throw new AppError('DB_UNAVAILABLE', 'Backup restore failed and rollback could not be completed.');
+          throw new AppError(
+            'DB_UNAVAILABLE',
+            'Backup restore failed and rollback could not be completed.',
+          );
         }
       }
       throw mapUnknownError(error);
