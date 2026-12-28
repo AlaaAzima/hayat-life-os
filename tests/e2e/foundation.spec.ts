@@ -122,11 +122,21 @@ test.describe('HAYAT foundation, P1 & P2 E2E', () => {
       await expect(page.getByText(/Monthly Growth Report/)).toBeVisible();
       await expect(page.getByText(/Data Sufficiency Notice/)).toBeVisible();
 
-      // Settings: verify intact DB (3 migrations), theme persistence, and backup/restore
+      // P4 flow: AI Assistant + MCP approval workflow + audit log
+      await nav.getByRole('button', { name: 'AI Life Assistant' }).click();
+      await expect(page.getByRole('heading', { name: 'AI Life Assistant & MCP' })).toBeVisible();
+      await page.getByLabel('Ask HAYAT AI Assistant').fill('Create task: E2E AI Task');
+      await page.getByRole('button', { name: 'Send' }).click();
+      await expect(page.getByText('Create task "E2E AI Task" in Smart Inbox')).toBeVisible();
+      await page.getByRole('button', { name: 'Approve & Execute' }).click();
+      await expect(page.getByText('Approved AI action executed and logged.')).toBeVisible();
+      await expect(page.getByText('mcp.create_task.executed')).toBeVisible();
+
+      // Settings: verify intact DB (4 migrations), theme persistence, and backup/restore
       await nav.getByRole('button', { name: 'Settings' }).click();
       await expect(page.getByText('HAYAT 0.1.0')).toBeVisible();
       await expect(page.getByText('ok', { exact: true })).toBeVisible();
-      await expect(page.getByText('3', { exact: true })).toBeVisible();
+      await expect(page.getByText('4', { exact: true })).toBeVisible();
 
       await page.getByRole('button', { name: 'dark', exact: true }).click();
       await expect(page.getByText('Theme preference saved.')).toBeVisible();

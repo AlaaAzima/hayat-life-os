@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import {
   ThemeSchema,
+  type AiStateResponse,
   type AnalyticsReport,
   type AppSystemStatus,
   type BackupCreateResponse,
@@ -32,6 +33,7 @@ export type NavSection =
   | 'habits'
   | 'focus'
   | 'analytics'
+  | 'ai'
   | 'settings';
 
 function getTodayIso(): string {
@@ -86,6 +88,8 @@ interface HayatState {
   routines: RoutineDetail[];
   includeArchivedHabits: boolean;
   analytics: AnalyticsReport | null;
+  ai: AiStateResponse | null;
+  activeAiConversationId: string | null;
 
   setActiveSection: (section: NavSection) => void;
   toggleSidebar: () => void;
@@ -93,6 +97,7 @@ interface HayatState {
   setTaskSearch: (search: string) => void;
   setPlannerWindow: (startDate: string, days: number) => Promise<void>;
   setAnalyticsFilters: (startDate: string, endDate: string, lifeAreaId: string) => Promise<void>;
+  selectAiConversation: (conversationId: string) => Promise<void>;
   setIncludeArchivedAreas: (value: boolean) => Promise<void>;
   setIncludeArchivedGoals: (value: boolean) => Promise<void>;
   setIncludeArchivedProjects: (value: boolean) => Promise<void>;
@@ -175,6 +180,12 @@ interface HayatState {
   createRoutine: (input: IpcRequest<typeof IPC_CHANNELS.ROUTINES_CREATE>) => Promise<boolean>;
   updateRoutine: (input: IpcRequest<typeof IPC_CHANNELS.ROUTINES_UPDATE>) => Promise<boolean>;
   deleteRoutine: (id: string) => Promise<boolean>;
+
+  updateAiConfig: (input: IpcRequest<typeof IPC_CHANNELS.AI_UPDATE_CONFIG>) => Promise<boolean>;
+  createAiConversation: (title?: string) => Promise<boolean>;
+  sendAiMessage: (content: string) => Promise<boolean>;
+  approveAiAction: (actionId: string) => Promise<boolean>;
+  rejectAiAction: (actionId: string) => Promise<boolean>;
 }
 
 function formatError(error: { code: string; message: string }): string {
@@ -197,6 +208,7 @@ export const useHayatStore = create<HayatState>((set, get) => {
       focusRes,
       habitsRes,
       analyticsRes,
+      aiRes,
     ] = await Promise.all([
       api.getOverview(),
       api.listLifeAreas({ includeArchived: state.includeArchivedAreas }),
@@ -219,6 +231,9 @@ export const useHayatStore = create<HayatState>((set, get) => {
         endDate: state.analyticsEndDate,
         ...(state.analyticsLifeAreaId ? { lifeAreaId: state.analyticsLifeAreaId } : {}),
       }),
+      api.getAiState({
+        ...(state.activeAiConversationId ? { conversationId: state.activeAiConversationId } : {}),
+      }),
     ]);
 
     const firstFailure = [
@@ -233,6 +248,7 @@ export const useHayatStore = create<HayatState>((set, get) => {
       focusRes,
       habitsRes,
       analyticsRes,
+      aiRes,
     ].find((r) => !r.ok);
     if (firstFailure && !firstFailure.ok) {
       set({ error: formatError(firstFailure.error) });
@@ -250,7 +266,8 @@ export const useHayatStore = create<HayatState>((set, get) => {
       plannerRes.ok &&
       focusRes.ok &&
       habitsRes.ok &&
-      analyticsRes.ok
+      analyticsRes.ok &&
+      aiRes.ok
     ) {
       set({
         overview: overviewRes.data,
@@ -266,6 +283,8 @@ export const useHayatStore = create<HayatState>((set, get) => {
         habits: habitsRes.data.habits,
         routines: habitsRes.data.routines,
         analytics: analyticsRes.data,
+        ai: aiRes.data,
+        activeAiConversationId: aiRes.data.activeConversationId,
       });
     }
   }
@@ -333,6 +352,8 @@ export const useHayatStore = create<HayatState>((set, get) => {
     routines: [],
     includeArchivedHabits: false,
     analytics: null,
+    ai: null,
+    activeAiConversationId: null,
 
     setActiveSection: (activeSection) => set({ activeSection }),
     toggleSidebar: () => set((state) => ({ sidebarCollapsed: !state.sidebarCollapsed })),
@@ -350,6 +371,10 @@ export const useHayatStore = create<HayatState>((set, get) => {
     },
     setAnalyticsFilters: async (analyticsStartDate, analyticsEndDate, analyticsLifeAreaId) => {
       set({ analyticsStartDate, analyticsEndDate, analyticsLifeAreaId });
+      await get().refreshWorkspaceData();
+    },
+    selectAiConversation: async (activeAiConversationId) => {
+      set({ activeAiConversationId });
       await get().refreshWorkspaceData();
     },
     setIncludeArchivedAreas: async (value) => {
@@ -602,5 +627,59 @@ export const useHayatStore = create<HayatState>((set, get) => {
     updateRoutine: (input) =>
       runMutation(() => getHayatApi().updateRoutine(input), 'Routine updated.'),
     deleteRoutine: (id) => runMutation(() => getHayatApi().deleteRoutine(id), 'Routine deleted.'),
+
+    updateAiConfig: (input) =>
+      runMutation(() => getHayatApi().updateAiConfig(input), 'AI provider settings saved.'),
+    createAiConversation: async (title) => {
+      set({ busy: true, error: null, notice: null });
+      try {
+        const result = await getHayatApi().createAiConversation(title ? { title } : {});
+        if (!result.ok) {
+          set({ busy: false, error: formatError(result.error) });
+          return false;
+        }
+        set({ activeAiConversationId: result.data.id });
+        await fetchDomainState();
+        set({ busy: false, notice: 'New AI session started.' });
+        return true;
+      } catch (error) {
+        set({
+          busy: false,
+          error: error instanceof Error ? error.message : 'Unable to start AI session.',
+        });
+        return false;
+      }
+    },
+    sendAiMessage: async (content) => {
+      set({ busy: true, error: null, notice: null });
+      try {
+        const activeId = get().activeAiConversationId;
+        const result = await getHayatApi().sendAiMessage({
+          ...(activeId ? { conversationId: activeId } : {}),
+          content,
+        });
+        if (!result.ok) {
+          set({ busy: false, error: formatError(result.error) });
+          return false;
+        }
+        set({ activeAiConversationId: result.data.conversation.id });
+        await fetchDomainState();
+        set({ busy: false });
+        return true;
+      } catch (error) {
+        set({
+          busy: false,
+          error: error instanceof Error ? error.message : 'Unable to send message to AI assistant.',
+        });
+        return false;
+      }
+    },
+    approveAiAction: (actionId) =>
+      runMutation(
+        () => getHayatApi().approveAiAction(actionId, true),
+        'Approved AI action executed and logged.',
+      ),
+    rejectAiAction: (actionId) =>
+      runMutation(() => getHayatApi().rejectAiAction(actionId), 'AI suggestion rejected.'),
   };
 });

@@ -4,13 +4,14 @@
 
 ## Verified repository state
 
-- Branch `main` contains P0 foundation, P1 core domain, P2 execution, and P3 Dashboard/Analytics modules: Electron + Vite + React + TypeScript + Tailwind CSS + Recharts + Drizzle ORM/SQLite + Zod + Vitest + Playwright.
+- Branch `main` contains P0 foundation, P1 core domain, P2 execution, P3 Dashboard/Analytics, and P4 AI Assistant & MCP modules: Electron + Vite + React + TypeScript + Tailwind CSS + Recharts + MCP TypeScript SDK + Drizzle ORM/SQLite + Zod + Vitest + Playwright.
 - Implemented layers & slices:
-  - Main-process SQLite (`better-sqlite3`, WAL mode, foreign keys) + Drizzle migrations (`drizzle/0000_init.sql`, `drizzle/0001_p1_core_domain.sql`, `drizzle/0002_p2_planner_focus_habits.sql`), resolved via `resolveMigrationsFolder` in `src/main/db/migrate.ts`.
-  - Preload `window.hayatApi` (`v1`) in `src/preload/api.ts` exposing allowlisted IPC channels across foundation (`app:*`, `settings:*`, `backup:*`), P1 core domain (`overview:*`, `life:*`, `goals:*`, `projects:*`, `tasks:*`), P2 execution (`planner:*`, `focus:*`, `habits:*`, `routines:*`), and P3 analytics (`analytics:getReport`).
-  - Zod-validated IPC dispatch in `src/main/ipc/register.ts` with origin validation (`src/main/security/navigation.ts`, `src/main/security/ipc.ts`) and structured error mapping (`src/main/db/errors.ts`).
-  - Desktop App Shell (`src/renderer/src/components/layout/AppShell.tsx`) and views (`CommandCenterView`, `MyLifeView`, `GoalsProjectsView`, `PlannerView`, `TasksInboxView`, `HabitsView`, `FocusView`, `AnalyticsView`, `SettingsView`) backed by `useHayatStore` (`src/renderer/src/hooks/useHayatStore.ts`).
-- Remaining `docs/SRS.md` modules (Digital Wellbeing, Journal & Reflection, AI Assistant & MCP) are **not yet implemented**.
+  - Main-process SQLite (`better-sqlite3`, WAL mode, foreign keys) + Drizzle migrations (`drizzle/0000_init.sql`, `drizzle/0001_p1_core_domain.sql`, `drizzle/0002_p2_planner_focus_habits.sql`, `drizzle/0003_p4_ai_mcp.sql`), resolved via `resolveMigrationsFolder` in `src/main/db/migrate.ts`.
+  - Preload `window.hayatApi` (`v1`) in `src/preload/api.ts` exposing allowlisted IPC channels across foundation (`app:*`, `settings:*`, `backup:*`), P1 core domain (`overview:*`, `life:*`, `goals:*`, `projects:*`, `tasks:*`), P2 execution (`planner:*`, `focus:*`, `habits:*`, `routines:*`), P3 analytics (`analytics:getReport`), and P4 AI & MCP (`ai:*`).
+  - Zod-validated IPC dispatch in `src/main/ipc/register.ts` with origin validation (`src/main/security/navigation.ts`, `src/main/security/ipc.ts`), OS `safeStorage` secret encryption (`src/main/security/secrets.ts`), and structured error mapping (`src/main/db/errors.ts`).
+  - In-process MCP Server + Client host (`src/main/mcp/hayat-mcp-server.ts`) delegating strictly to application services, orchestrated by `AiService` (`src/main/services/ai.service.ts`) with explicit user approval and `audit_logs`.
+  - Desktop App Shell (`src/renderer/src/components/layout/AppShell.tsx`) and views (`CommandCenterView`, `MyLifeView`, `GoalsProjectsView`, `PlannerView`, `TasksInboxView`, `HabitsView`, `FocusView`, `AnalyticsView`, `AiAssistantView`, `SettingsView`) backed by `useHayatStore` (`src/renderer/src/hooks/useHayatStore.ts`).
+- Remaining `docs/SRS.md` modules (Digital Wellbeing, Journal & Reflection) are **not yet implemented**.
 - No CI workflows (`.github/workflows/`) or other agent-instruction files (`CLAUDE.md`, `.cursor/rules/`, `.cursorrules`, `.github/copilot-instructions.md`) exist.
 
 ## Verified commands
@@ -66,7 +67,7 @@ On Windows PowerShell where `npm.ps1` execution policy is restricted, invoke `np
 | Client state     | Zustand (`5.1.1`)                                                                 | Installed                    | UI/client-side state only, not source of truth for persisted data              |
 | Persistence      | `better-sqlite3` (`13.2.0`), Drizzle ORM (`0.45.4`), `drizzle-kit` (`0.31.11`)    | Installed                    | Local SQLite database, typed schema, queries, migrations                       |
 | Validation       | Zod (`4.6.7`)                                                                     | Installed                    | Single source of truth for IPC contracts, tool arguments, and input validation |
-| AI / integration | `@modelcontextprotocol/client` & `@modelcontextprotocol/server` (`2.6.0`)         | Installed (**not wired**)    | Model Context Protocol client/host integration in the main process             |
+| AI / integration | `@modelcontextprotocol/client` & `@modelcontextprotocol/server` (`2.6.0`)         | Installed                    | Model Context Protocol client/host integration in the main process             |
 | Testing          | Vitest (`5.1.2`), Playwright (`1.66.1`), Testing Library                          | Installed                    | Unit/integration/renderer tests and E2E Electron tests                         |
 
 - Never assert a dependency is available until it is installed and verified in `package.json`.

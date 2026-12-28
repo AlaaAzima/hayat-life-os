@@ -82,6 +82,14 @@ const apiImpl: HayatApi = {
   deleteRoutine: (id) => invoke(IPC_CHANNELS.ROUTINES_DELETE, { id }),
 
   getAnalyticsReport: (input) => invoke(IPC_CHANNELS.ANALYTICS_GET_REPORT, input),
+
+  getAiState: (input = {}) => invoke(IPC_CHANNELS.AI_GET_STATE, input),
+  updateAiConfig: (input) => invoke(IPC_CHANNELS.AI_UPDATE_CONFIG, input),
+  createAiConversation: (input = {}) => invoke(IPC_CHANNELS.AI_CREATE_CONVERSATION, input),
+  sendAiMessage: (input) => invoke(IPC_CHANNELS.AI_SEND_MESSAGE, input),
+  approveAiAction: (actionId, approve) =>
+    invoke(IPC_CHANNELS.AI_APPROVE_ACTION, { actionId, approve }),
+  rejectAiAction: (actionId) => invoke(IPC_CHANNELS.AI_REJECT_ACTION, { actionId }),
 };
 
 export const hayatApi: HayatApi = Object.freeze(apiImpl);

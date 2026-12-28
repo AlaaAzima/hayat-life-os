@@ -58,6 +58,13 @@ export const IPC_CHANNELS = {
   ROUTINES_DELETE: 'routines:delete',
 
   ANALYTICS_GET_REPORT: 'analytics:getReport',
+
+  AI_GET_STATE: 'ai:getState',
+  AI_UPDATE_CONFIG: 'ai:updateConfig',
+  AI_CREATE_CONVERSATION: 'ai:createConversation',
+  AI_SEND_MESSAGE: 'ai:sendMessage',
+  AI_APPROVE_ACTION: 'ai:approveAction',
+  AI_REJECT_ACTION: 'ai:rejectAction',
 } as const;
 
 export type IpcChannel = (typeof IPC_CHANNELS)[keyof typeof IPC_CHANNELS];

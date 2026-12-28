@@ -168,4 +168,24 @@ export interface HayatApi {
   getAnalyticsReport(
     input: IpcRequest<typeof IPC_CHANNELS.ANALYTICS_GET_REPORT>,
   ): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.ANALYTICS_GET_REPORT>>>;
+
+  getAiState(
+    input?: IpcRequest<typeof IPC_CHANNELS.AI_GET_STATE>,
+  ): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.AI_GET_STATE>>>;
+  updateAiConfig(
+    input: IpcRequest<typeof IPC_CHANNELS.AI_UPDATE_CONFIG>,
+  ): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.AI_UPDATE_CONFIG>>>;
+  createAiConversation(
+    input?: IpcRequest<typeof IPC_CHANNELS.AI_CREATE_CONVERSATION>,
+  ): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.AI_CREATE_CONVERSATION>>>;
+  sendAiMessage(
+    input: IpcRequest<typeof IPC_CHANNELS.AI_SEND_MESSAGE>,
+  ): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.AI_SEND_MESSAGE>>>;
+  approveAiAction(
+    actionId: string,
+    approve: true,
+  ): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.AI_APPROVE_ACTION>>>;
+  rejectAiAction(
+    actionId: string,
+  ): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.AI_REJECT_ACTION>>>;
 }

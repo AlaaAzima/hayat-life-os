@@ -11,6 +11,7 @@ export const AppErrorCodeSchema = z.enum([
   'CONFIRMATION_REQUIRED',
   'UNAUTHORIZED_SENDER',
   'UNKNOWN_CHANNEL',
+  'AI_PROVIDER_UNAVAILABLE',
   'INTERNAL_ERROR',
 ]);
 

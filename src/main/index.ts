@@ -7,6 +7,8 @@ import { DatabaseHandle } from './db/connection';
 import { AppError, mapUnknownError } from './db/errors';
 import { applyMigrations, resolveMigrationsFolder } from './db/migrate';
 import { registerIpcHandlers, type IpcServiceHandlers } from './ipc/register';
+import { HayatMcpHost } from './mcp/hayat-mcp-server';
+import { AiRepository } from './repositories/ai.repository';
 import { FocusRepository } from './repositories/focus.repository';
 import { GoalsRepository } from './repositories/goals.repository';
 import { HabitsRepository } from './repositories/habits.repository';
@@ -16,6 +18,8 @@ import { ProjectsRepository } from './repositories/projects.repository';
 import { SettingsRepository } from './repositories/settings.repository';
 import { SystemStatusRepository } from './repositories/system-status.repository';
 import { TasksRepository } from './repositories/tasks.repository';
+import { ElectronSecretStore } from './security/secrets';
+import { AiService } from './services/ai.service';
 import { AnalyticsService } from './services/analytics.service';
 import { AppStatusService } from './services/app-status.service';
 import { FocusService } from './services/focus.service';
@@ -136,6 +140,24 @@ if (!app.requestSingleInstanceLock()) {
         habitsService,
       );
 
+      const aiRepository = new AiRepository(handle);
+      const mcpHost = new HayatMcpHost({
+        lifeService,
+        goalsService,
+        projectsService,
+        tasksService,
+        plannerService,
+        habitsService,
+        overviewService,
+        analyticsService,
+      });
+      const aiService = new AiService(
+        aiRepository,
+        mcpHost,
+        plannerService,
+        new ElectronSecretStore(),
+      );
+
       const services: IpcServiceHandlers = {
         [IPC_CHANNELS.APP_GET_SYSTEM_STATUS]: () => appStatusService.getSystemStatus(),
         [IPC_CHANNELS.SETTINGS_GET]: ({ key }) => settingsService.get(key),
@@ -205,10 +227,22 @@ if (!app.requestSingleInstanceLock()) {
         [IPC_CHANNELS.ROUTINES_DELETE]: ({ id }) => habitsService.deleteRoutine(id),
 
         [IPC_CHANNELS.ANALYTICS_GET_REPORT]: (input) => analyticsService.getReport(input),
+
+        [IPC_CHANNELS.AI_GET_STATE]: (input) => aiService.getState(input),
+        [IPC_CHANNELS.AI_UPDATE_CONFIG]: (input) => aiService.updateConfig(input),
+        [IPC_CHANNELS.AI_CREATE_CONVERSATION]: (input) => aiService.createConversation(input),
+        [IPC_CHANNELS.AI_SEND_MESSAGE]: (input) => aiService.sendMessage(input),
+        [IPC_CHANNELS.AI_APPROVE_ACTION]: ({ actionId, approve }) =>
+          aiService.approveAction(actionId, approve),
+        [IPC_CHANNELS.AI_REJECT_ACTION]: ({ actionId }) => aiService.rejectAction(actionId),
       };
 
       registerIpcHandlers(services, policy);
       createMainWindow(policy);
+
+      app.on('before-quit', () => {
+        void mcpHost.close();
+      });
     } catch (error) {
       const failure = error instanceof AppError ? error : mapUnknownError(error);
       dialog.showErrorBox('HAYAT failed to start', failure.message);

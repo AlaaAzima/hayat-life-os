@@ -22,6 +22,13 @@
       "when": 1798498312757,
       "tag": "0002_p2_planner_focus_habits",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1798500062035,
+      "tag": "0003_p4_ai_mcp",
+      "breakpoints": true
     }
   ]
 }

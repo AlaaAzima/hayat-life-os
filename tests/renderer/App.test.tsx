@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { HayatApi } from '@shared/ipc/api';
 import type {
+  AiStateResponse,
   AnalyticsReport,
   FocusStateResponse,
   OverviewSummary,
@@ -18,7 +19,7 @@ const status = {
   nodeVersion: '24.19.0',
   databasePath: 'C:\\data\\hayat.db',
   databaseSizeBytes: 4096,
-  appliedMigrations: 3,
+  appliedMigrations: 4,
   integrity: 'ok' as const,
   integrityMessage: 'ok',
 };
@@ -116,6 +117,32 @@ const emptyAnalytics: AnalyticsReport = {
     topLifeAreaName: null,
     attentionNeededAreaName: null,
   },
+};
+
+const emptyAi: AiStateResponse = {
+  config: {
+    id: 'default',
+    providerType: 'local_assistant',
+    displayName: 'HAYAT Local Intelligence (Offline)',
+    baseUrl: null,
+    model: 'hayat-local-v1',
+    hasApiKey: false,
+    encryptionAvailable: true,
+    allowExternalCalls: false,
+    updatedAt: '2026-12-29T00:00:00.000Z',
+  },
+  mcpTools: [
+    {
+      name: 'get_life_overview',
+      description: 'Retrieves life overview.',
+      permissionTier: 'read',
+    },
+  ],
+  conversations: [],
+  activeConversationId: null,
+  messages: [],
+  actions: [],
+  auditLogs: [],
 };
 
 function createMockApi(overrides: Partial<HayatApi> = {}): HayatApi {
@@ -232,6 +259,13 @@ function createMockApi(overrides: Partial<HayatApi> = {}): HayatApi {
     deleteRoutine: vi.fn(),
 
     getAnalyticsReport: vi.fn(async () => ({ ok: true as const, data: emptyAnalytics })),
+
+    getAiState: vi.fn(async () => ({ ok: true as const, data: emptyAi })),
+    updateAiConfig: vi.fn(),
+    createAiConversation: vi.fn(),
+    sendAiMessage: vi.fn(),
+    approveAiAction: vi.fn(),
+    rejectAiAction: vi.fn(),
     ...overrides,
   };
 }
@@ -275,6 +309,8 @@ describe('HAYAT App Shell & P1/P2 UI', () => {
       routines: [],
       includeArchivedHabits: false,
       analytics: null,
+      ai: null,
+      activeAiConversationId: null,
     });
     Object.defineProperty(window, 'hayatApi', {
       configurable: true,
@@ -357,6 +393,10 @@ describe('HAYAT App Shell & P1/P2 UI', () => {
     fireEvent.click(nav.getByRole('button', { name: 'Analytics & Insights' }));
     expect(screen.getByRole('heading', { name: 'Analytics & Insights' })).toBeInTheDocument();
     expect(screen.getByText(/Data Sufficiency Notice/)).toBeInTheDocument();
+
+    fireEvent.click(nav.getByRole('button', { name: 'AI Life Assistant' }));
+    expect(screen.getByRole('heading', { name: 'AI Life Assistant & MCP' })).toBeInTheDocument();
+    expect(screen.getByText('get_life_overview')).toBeInTheDocument();
   });
 
   it('applies OS dark mode when theme is system and syncs theme on restore', async () => {

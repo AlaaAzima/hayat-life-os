@@ -83,6 +83,19 @@ import {
   RoutinesUpdateRequestSchema,
 } from './contracts/habits';
 import { AnalyticsReportRequestSchema, AnalyticsReportResponseSchema } from './contracts/analytics';
+import {
+  AiActionViewSchema,
+  AiApproveActionRequestSchema,
+  AiConversationSummarySchema,
+  AiCreateConversationRequestSchema,
+  AiGetStateRequestSchema,
+  AiGetStateResponseSchema,
+  AiProviderConfigViewSchema,
+  AiRejectActionRequestSchema,
+  AiSendMessageRequestSchema,
+  AiSendMessageResponseSchema,
+  AiUpdateConfigRequestSchema,
+} from './contracts/ai';
 
 export * from './contracts/life';
 export * from './contracts/goals';
@@ -92,6 +105,7 @@ export * from './contracts/planner';
 export * from './contracts/focus';
 export * from './contracts/habits';
 export * from './contracts/analytics';
+export * from './contracts/ai';
 
 export const ThemeSchema = z.enum(['light', 'dark', 'system']);
 export type Theme = z.infer<typeof ThemeSchema>;
@@ -368,6 +382,31 @@ export const IPC_CONTRACTS = {
   [IPC_CHANNELS.ANALYTICS_GET_REPORT]: {
     request: AnalyticsReportRequestSchema,
     response: AnalyticsReportResponseSchema,
+  },
+
+  [IPC_CHANNELS.AI_GET_STATE]: {
+    request: AiGetStateRequestSchema,
+    response: AiGetStateResponseSchema,
+  },
+  [IPC_CHANNELS.AI_UPDATE_CONFIG]: {
+    request: AiUpdateConfigRequestSchema,
+    response: AiProviderConfigViewSchema,
+  },
+  [IPC_CHANNELS.AI_CREATE_CONVERSATION]: {
+    request: AiCreateConversationRequestSchema,
+    response: AiConversationSummarySchema,
+  },
+  [IPC_CHANNELS.AI_SEND_MESSAGE]: {
+    request: AiSendMessageRequestSchema,
+    response: AiSendMessageResponseSchema,
+  },
+  [IPC_CHANNELS.AI_APPROVE_ACTION]: {
+    request: AiApproveActionRequestSchema,
+    response: AiActionViewSchema,
+  },
+  [IPC_CHANNELS.AI_REJECT_ACTION]: {
+    request: AiRejectActionRequestSchema,
+    response: AiActionViewSchema,
   },
 } as const;
 

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   BarChart3,
+  Bot,
   Calendar,
   CheckSquare,
   Compass,
@@ -34,6 +35,7 @@ const NAV_ITEMS: ReadonlyArray<{
   { id: 'habits', label: 'Habits & Routines', icon: Flame },
   { id: 'focus', label: 'Focus & Execution', icon: Timer },
   { id: 'analytics', label: 'Analytics & Insights', icon: BarChart3 },
+  { id: 'ai', label: 'AI Life Assistant', icon: Bot },
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
