@@ -1,0 +1,28 @@
+appId: local.hayat.desktop
+productName: HAYAT
+npmRebuild: false
+directories:
+  output: release
+files:
+  - out/**
+  - package.json
+  - drizzle/**
+  - node_modules/better-sqlite3/prebuilds/**
+extraResources:
+  - from: drizzle
+    to: drizzle
+asar: true
+asarUnpack:
+  - node_modules/better-sqlite3/**
+  - drizzle/**
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  artifactName: HAYAT-Setup-${version}.${ext}
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
