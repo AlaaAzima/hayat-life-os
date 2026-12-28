@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { AppShell } from '@/components/layout/AppShell';
 import { useHayatStore } from '@/hooks/useHayatStore';
+import { AnalyticsView } from '@/views/AnalyticsView';
 import { CommandCenterView } from '@/views/CommandCenterView';
 import { FocusView } from '@/views/FocusView';
 import { GoalsProjectsView } from '@/views/GoalsProjectsView';
@@ -58,6 +59,7 @@ export function App(): React.JSX.Element {
       {activeSection === 'tasks' ? <TasksInboxView /> : null}
       {activeSection === 'habits' ? <HabitsView /> : null}
       {activeSection === 'focus' ? <FocusView /> : null}
+      {activeSection === 'analytics' ? <AnalyticsView /> : null}
       {activeSection === 'settings' ? <SettingsView /> : null}
     </AppShell>
   );

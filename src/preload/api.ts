@@ -80,6 +80,8 @@ const apiImpl: HayatApi = {
   createRoutine: (input) => invoke(IPC_CHANNELS.ROUTINES_CREATE, input),
   updateRoutine: (input) => invoke(IPC_CHANNELS.ROUTINES_UPDATE, input),
   deleteRoutine: (id) => invoke(IPC_CHANNELS.ROUTINES_DELETE, { id }),
+
+  getAnalyticsReport: (input) => invoke(IPC_CHANNELS.ANALYTICS_GET_REPORT, input),
 };
 
 export const hayatApi: HayatApi = Object.freeze(apiImpl);

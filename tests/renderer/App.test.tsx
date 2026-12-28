@@ -2,7 +2,12 @@ import * as React from 'react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { HayatApi } from '@shared/ipc/api';
-import type { FocusStateResponse, OverviewSummary, PlannerOverview } from '@shared/ipc/contracts';
+import type {
+  AnalyticsReport,
+  FocusStateResponse,
+  OverviewSummary,
+  PlannerOverview,
+} from '@shared/ipc/contracts';
 import { App } from '@/App';
 import { useHayatStore } from '@/hooks/useHayatStore';
 
@@ -64,6 +69,53 @@ const emptyFocus: FocusStateResponse = {
   todayMinutes: 0,
   todaySessionCount: 0,
   todayInterruptionCount: 0,
+};
+
+const emptyAnalytics: AnalyticsReport = {
+  startDate: '2026-12-16',
+  endDate: '2026-12-29',
+  lifeAreaId: null,
+  dataQuality: {
+    isSufficient: false,
+    activeDaysCount: 0,
+    totalRecordsCount: 0,
+    warnings: ['No activity records exist in the selected range.'],
+  },
+  summary: {
+    totalPlannedMinutes: 0,
+    totalActualFocusMinutes: 0,
+    totalTaskActualMinutes: 0,
+    planAdherenceRate: 0,
+    tasksCreatedCount: 0,
+    tasksCompletedCount: 0,
+    overdueTasksCount: 0,
+    averageGoalProgress: 0,
+    delayedGoalsCount: 0,
+    averageProjectProgress: 0,
+    delayedProjectsCount: 0,
+    habitCompletionRate: 0,
+    totalFocusSessions: 0,
+    totalInterruptions: 0,
+  },
+  dailySeries: [],
+  lifeAreaBreakdown: [],
+  goalProgress: [],
+  projectProgress: [],
+  habitConsistency: [],
+  overdueStats: {
+    totalOverdue: 0,
+    byPriority: { urgent: 0, high: 0, medium: 0, low: 0 },
+    topOverdue: [],
+  },
+  monthlyReport: {
+    monthLabel: '2026-12',
+    completedTasks: 0,
+    completedMilestones: 0,
+    focusHours: 0,
+    habitCheckIns: 0,
+    topLifeAreaName: null,
+    attentionNeededAreaName: null,
+  },
 };
 
 function createMockApi(overrides: Partial<HayatApi> = {}): HayatApi {
@@ -178,6 +230,8 @@ function createMockApi(overrides: Partial<HayatApi> = {}): HayatApi {
     createRoutine: vi.fn(),
     updateRoutine: vi.fn(),
     deleteRoutine: vi.fn(),
+
+    getAnalyticsReport: vi.fn(async () => ({ ok: true as const, data: emptyAnalytics })),
     ...overrides,
   };
 }
@@ -193,6 +247,9 @@ describe('HAYAT App Shell & P1/P2 UI', () => {
       taskSearch: '',
       plannerStartDate: '2026-12-29',
       plannerDays: 7,
+      analyticsStartDate: '2026-12-16',
+      analyticsEndDate: '2026-12-29',
+      analyticsLifeAreaId: '',
       loading: true,
       busy: false,
       error: null,
@@ -217,6 +274,7 @@ describe('HAYAT App Shell & P1/P2 UI', () => {
       habits: [],
       routines: [],
       includeArchivedHabits: false,
+      analytics: null,
     });
     Object.defineProperty(window, 'hayatApi', {
       configurable: true,
@@ -295,6 +353,10 @@ describe('HAYAT App Shell & P1/P2 UI', () => {
 
     fireEvent.click(nav.getByRole('button', { name: 'Focus & Execution' }));
     expect(screen.getByRole('heading', { name: 'Focus & Execution' })).toBeInTheDocument();
+
+    fireEvent.click(nav.getByRole('button', { name: 'Analytics & Insights' }));
+    expect(screen.getByRole('heading', { name: 'Analytics & Insights' })).toBeInTheDocument();
+    expect(screen.getByText(/Data Sufficiency Notice/)).toBeInTheDocument();
   });
 
   it('applies OS dark mode when theme is system and syncs theme on restore', async () => {

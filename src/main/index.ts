@@ -16,6 +16,7 @@ import { ProjectsRepository } from './repositories/projects.repository';
 import { SettingsRepository } from './repositories/settings.repository';
 import { SystemStatusRepository } from './repositories/system-status.repository';
 import { TasksRepository } from './repositories/tasks.repository';
+import { AnalyticsService } from './services/analytics.service';
 import { AppStatusService } from './services/app-status.service';
 import { FocusService } from './services/focus.service';
 import { GoalsService } from './services/goals.service';
@@ -122,6 +123,18 @@ if (!app.requestSingleInstanceLock()) {
         focusService,
         habitsService,
       );
+      const analyticsService = new AnalyticsService(
+        lifeRepository,
+        goalsRepository,
+        projectsRepository,
+        tasksRepository,
+        plannerRepository,
+        focusRepository,
+        habitsRepository,
+        goalsService,
+        projectsService,
+        habitsService,
+      );
 
       const services: IpcServiceHandlers = {
         [IPC_CHANNELS.APP_GET_SYSTEM_STATUS]: () => appStatusService.getSystemStatus(),
@@ -190,6 +203,8 @@ if (!app.requestSingleInstanceLock()) {
         [IPC_CHANNELS.ROUTINES_CREATE]: (input) => habitsService.createRoutine(input),
         [IPC_CHANNELS.ROUTINES_UPDATE]: (input) => habitsService.updateRoutine(input),
         [IPC_CHANNELS.ROUTINES_DELETE]: ({ id }) => habitsService.deleteRoutine(id),
+
+        [IPC_CHANNELS.ANALYTICS_GET_REPORT]: (input) => analyticsService.getReport(input),
       };
 
       registerIpcHandlers(services, policy);

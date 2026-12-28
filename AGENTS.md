@@ -4,13 +4,13 @@
 
 ## Verified repository state
 
-- Branch `main` contains P0 foundation, P1 core domain, and P2 execution modules: Electron + Vite + React + TypeScript + Tailwind CSS + Drizzle ORM/SQLite + Zod + Vitest + Playwright.
+- Branch `main` contains P0 foundation, P1 core domain, P2 execution, and P3 Dashboard/Analytics modules: Electron + Vite + React + TypeScript + Tailwind CSS + Recharts + Drizzle ORM/SQLite + Zod + Vitest + Playwright.
 - Implemented layers & slices:
   - Main-process SQLite (`better-sqlite3`, WAL mode, foreign keys) + Drizzle migrations (`drizzle/0000_init.sql`, `drizzle/0001_p1_core_domain.sql`, `drizzle/0002_p2_planner_focus_habits.sql`), resolved via `resolveMigrationsFolder` in `src/main/db/migrate.ts`.
-  - Preload `window.hayatApi` (`v1`) in `src/preload/api.ts` exposing allowlisted IPC channels across foundation (`app:*`, `settings:*`, `backup:*`), P1 core domain (`overview:*`, `life:*`, `goals:*`, `projects:*`, `tasks:*`), and P2 execution (`planner:*`, `focus:*`, `habits:*`, `routines:*`).
+  - Preload `window.hayatApi` (`v1`) in `src/preload/api.ts` exposing allowlisted IPC channels across foundation (`app:*`, `settings:*`, `backup:*`), P1 core domain (`overview:*`, `life:*`, `goals:*`, `projects:*`, `tasks:*`), P2 execution (`planner:*`, `focus:*`, `habits:*`, `routines:*`), and P3 analytics (`analytics:getReport`).
   - Zod-validated IPC dispatch in `src/main/ipc/register.ts` with origin validation (`src/main/security/navigation.ts`, `src/main/security/ipc.ts`) and structured error mapping (`src/main/db/errors.ts`).
-  - Desktop App Shell (`src/renderer/src/components/layout/AppShell.tsx`) and views (`CommandCenterView`, `MyLifeView`, `GoalsProjectsView`, `PlannerView`, `TasksInboxView`, `HabitsView`, `FocusView`, `SettingsView`) backed by `useHayatStore` (`src/renderer/src/hooks/useHayatStore.ts`).
-- Remaining `docs/SRS.md` modules (Digital Wellbeing, Journal & Reflection, dedicated Analytics/Recharts, AI Assistant & MCP) are **not yet implemented**.
+  - Desktop App Shell (`src/renderer/src/components/layout/AppShell.tsx`) and views (`CommandCenterView`, `MyLifeView`, `GoalsProjectsView`, `PlannerView`, `TasksInboxView`, `HabitsView`, `FocusView`, `AnalyticsView`, `SettingsView`) backed by `useHayatStore` (`src/renderer/src/hooks/useHayatStore.ts`).
+- Remaining `docs/SRS.md` modules (Digital Wellbeing, Journal & Reflection, AI Assistant & MCP) are **not yet implemented**.
 - No CI workflows (`.github/workflows/`) or other agent-instruction files (`CLAUDE.md`, `.cursor/rules/`, `.cursorrules`, `.github/copilot-instructions.md`) exist.
 
 ## Verified commands
@@ -62,7 +62,7 @@ On Windows PowerShell where `npm.ps1` execution policy is restricted, invoke `np
 | Build tooling    | `electron-vite` (`6.0.0`), Vite (`7.3.8`)                                         | Installed                    | Main/preload/renderer bundling and dev server                                  |
 | Language         | TypeScript (`5.9.3`)                                                              | Installed                    | Strict typing across main, preload, shared, renderer, tests                    |
 | UI               | React (`19.3.1`), Tailwind CSS (`4.3.5`), Radix/shadcn primitives, `lucide-react` | Installed                    | Component UI, styling, accessible primitives                                   |
-| Visualization    | Recharts                                                                          | **Planned (not installed)**  | Analytics charts and data visualizations                                       |
+| Visualization    | Recharts (`3.11.3`)                                                               | Installed                    | Analytics charts and data visualizations                                       |
 | Client state     | Zustand (`5.1.1`)                                                                 | Installed                    | UI/client-side state only, not source of truth for persisted data              |
 | Persistence      | `better-sqlite3` (`13.2.0`), Drizzle ORM (`0.45.4`), `drizzle-kit` (`0.31.11`)    | Installed                    | Local SQLite database, typed schema, queries, migrations                       |
 | Validation       | Zod (`4.6.7`)                                                                     | Installed                    | Single source of truth for IPC contracts, tool arguments, and input validation |

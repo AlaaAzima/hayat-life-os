@@ -116,6 +116,12 @@ test.describe('HAYAT foundation, P1 & P2 E2E', () => {
       await page.getByRole('button', { name: 'Complete', exact: true }).click();
       await expect(page.getByText('Focus session recorded.')).toBeVisible();
 
+      // P3 flow: Analytics & Insights from real SQLite data
+      await nav.getByRole('button', { name: 'Analytics & Insights' }).click();
+      await expect(page.getByRole('heading', { name: 'Analytics & Insights' })).toBeVisible();
+      await expect(page.getByText(/Monthly Growth Report/)).toBeVisible();
+      await expect(page.getByText(/Data Sufficiency Notice/)).toBeVisible();
+
       // Settings: verify intact DB (3 migrations), theme persistence, and backup/restore
       await nav.getByRole('button', { name: 'Settings' }).click();
       await expect(page.getByText('HAYAT 0.1.0')).toBeVisible();

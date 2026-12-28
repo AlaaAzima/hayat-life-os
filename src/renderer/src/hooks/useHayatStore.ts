@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import {
   ThemeSchema,
+  type AnalyticsReport,
   type AppSystemStatus,
   type BackupCreateResponse,
   type FocusStateResponse,
@@ -23,7 +24,15 @@ import type { IPC_CHANNELS } from '@shared/ipc/channels';
 import { getHayatApi } from '@/lib/ipc';
 
 export type NavSection =
-  'command' | 'life' | 'goals' | 'planner' | 'tasks' | 'habits' | 'focus' | 'settings';
+  | 'command'
+  | 'life'
+  | 'goals'
+  | 'planner'
+  | 'tasks'
+  | 'habits'
+  | 'focus'
+  | 'analytics'
+  | 'settings';
 
 function getTodayIso(): string {
   const now = new Date();
@@ -33,6 +42,12 @@ function getTodayIso(): string {
   return `${y}-${m}-${d}`;
 }
 
+function addDaysIso(isoDate: string, delta: number): string {
+  const [y, m, d] = isoDate.split('-').map(Number);
+  const dt = new Date(Date.UTC(y ?? 1970, (m ?? 1) - 1, (d ?? 1) + delta));
+  return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(dt.getUTCDate()).padStart(2, '0')}`;
+}
+
 interface HayatState {
   activeSection: NavSection;
   sidebarCollapsed: boolean;
@@ -40,6 +55,9 @@ interface HayatState {
   taskSearch: string;
   plannerStartDate: string;
   plannerDays: number;
+  analyticsStartDate: string;
+  analyticsEndDate: string;
+  analyticsLifeAreaId: string;
   loading: boolean;
   busy: boolean;
   error: string | null;
@@ -67,12 +85,14 @@ interface HayatState {
   habits: HabitDetail[];
   routines: RoutineDetail[];
   includeArchivedHabits: boolean;
+  analytics: AnalyticsReport | null;
 
   setActiveSection: (section: NavSection) => void;
   toggleSidebar: () => void;
   setTaskView: (view: TaskViewFilter) => void;
   setTaskSearch: (search: string) => void;
   setPlannerWindow: (startDate: string, days: number) => Promise<void>;
+  setAnalyticsFilters: (startDate: string, endDate: string, lifeAreaId: string) => Promise<void>;
   setIncludeArchivedAreas: (value: boolean) => Promise<void>;
   setIncludeArchivedGoals: (value: boolean) => Promise<void>;
   setIncludeArchivedProjects: (value: boolean) => Promise<void>;
@@ -176,6 +196,7 @@ export const useHayatStore = create<HayatState>((set, get) => {
       plannerRes,
       focusRes,
       habitsRes,
+      analyticsRes,
     ] = await Promise.all([
       api.getOverview(),
       api.listLifeAreas({ includeArchived: state.includeArchivedAreas }),
@@ -193,6 +214,11 @@ export const useHayatStore = create<HayatState>((set, get) => {
       }),
       api.getFocusState(),
       api.listHabits({ includeArchived: state.includeArchivedHabits }),
+      api.getAnalyticsReport({
+        startDate: state.analyticsStartDate,
+        endDate: state.analyticsEndDate,
+        ...(state.analyticsLifeAreaId ? { lifeAreaId: state.analyticsLifeAreaId } : {}),
+      }),
     ]);
 
     const firstFailure = [
@@ -206,6 +232,7 @@ export const useHayatStore = create<HayatState>((set, get) => {
       plannerRes,
       focusRes,
       habitsRes,
+      analyticsRes,
     ].find((r) => !r.ok);
     if (firstFailure && !firstFailure.ok) {
       set({ error: formatError(firstFailure.error) });
@@ -222,7 +249,8 @@ export const useHayatStore = create<HayatState>((set, get) => {
       allTasksRes.ok &&
       plannerRes.ok &&
       focusRes.ok &&
-      habitsRes.ok
+      habitsRes.ok &&
+      analyticsRes.ok
     ) {
       set({
         overview: overviewRes.data,
@@ -237,6 +265,7 @@ export const useHayatStore = create<HayatState>((set, get) => {
         focus: focusRes.data,
         habits: habitsRes.data.habits,
         routines: habitsRes.data.routines,
+        analytics: analyticsRes.data,
       });
     }
   }
@@ -273,6 +302,9 @@ export const useHayatStore = create<HayatState>((set, get) => {
     taskSearch: '',
     plannerStartDate: getTodayIso(),
     plannerDays: 7,
+    analyticsStartDate: addDaysIso(getTodayIso(), -13),
+    analyticsEndDate: getTodayIso(),
+    analyticsLifeAreaId: '',
     loading: true,
     busy: false,
     error: null,
@@ -300,6 +332,7 @@ export const useHayatStore = create<HayatState>((set, get) => {
     habits: [],
     routines: [],
     includeArchivedHabits: false,
+    analytics: null,
 
     setActiveSection: (activeSection) => set({ activeSection }),
     toggleSidebar: () => set((state) => ({ sidebarCollapsed: !state.sidebarCollapsed })),
@@ -313,6 +346,10 @@ export const useHayatStore = create<HayatState>((set, get) => {
     },
     setPlannerWindow: async (plannerStartDate, plannerDays) => {
       set({ plannerStartDate, plannerDays, planProposal: null });
+      await get().refreshWorkspaceData();
+    },
+    setAnalyticsFilters: async (analyticsStartDate, analyticsEndDate, analyticsLifeAreaId) => {
+      set({ analyticsStartDate, analyticsEndDate, analyticsLifeAreaId });
       await get().refreshWorkspaceData();
     },
     setIncludeArchivedAreas: async (value) => {

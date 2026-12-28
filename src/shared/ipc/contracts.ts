@@ -82,6 +82,7 @@ import {
   RoutinesDeleteRequestSchema,
   RoutinesUpdateRequestSchema,
 } from './contracts/habits';
+import { AnalyticsReportRequestSchema, AnalyticsReportResponseSchema } from './contracts/analytics';
 
 export * from './contracts/life';
 export * from './contracts/goals';
@@ -90,6 +91,7 @@ export * from './contracts/tasks';
 export * from './contracts/planner';
 export * from './contracts/focus';
 export * from './contracts/habits';
+export * from './contracts/analytics';
 
 export const ThemeSchema = z.enum(['light', 'dark', 'system']);
 export type Theme = z.infer<typeof ThemeSchema>;
@@ -361,6 +363,11 @@ export const IPC_CONTRACTS = {
   [IPC_CHANNELS.ROUTINES_DELETE]: {
     request: RoutinesDeleteRequestSchema,
     response: DeletedResponseSchema,
+  },
+
+  [IPC_CHANNELS.ANALYTICS_GET_REPORT]: {
+    request: AnalyticsReportRequestSchema,
+    response: AnalyticsReportResponseSchema,
   },
 } as const;
 

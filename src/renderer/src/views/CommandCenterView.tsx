@@ -1,6 +1,7 @@
 import {
   AlertTriangle,
   ArrowRight,
+  BarChart3,
   Calendar,
   CheckCircle2,
   Compass,
@@ -17,7 +18,7 @@ import { ProgressBar } from '@/components/ui/progress';
 import { useHayatStore } from '@/hooks/useHayatStore';
 
 export function CommandCenterView(): React.JSX.Element {
-  const { overview, loading, setActiveSection, setTaskView, updateTask, logHabit } =
+  const { overview, analytics, loading, setActiveSection, setTaskView, updateTask, logHabit } =
     useHayatStore();
 
   if (loading && !overview) {
@@ -61,6 +62,10 @@ export function CommandCenterView(): React.JSX.Element {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Button variant="outline" size="sm" onClick={() => setActiveSection('analytics')}>
+            <BarChart3 className="h-4 w-4" />
+            Analytics
+          </Button>
           <Button variant="outline" size="sm" onClick={() => setActiveSection('planner')}>
             Open Planner
           </Button>
@@ -246,21 +251,47 @@ export function CommandCenterView(): React.JSX.Element {
                 No life areas yet. Create your first life area in My Life.
               </p>
             ) : (
-              lifeAreas.map((area) => (
-                <div key={area.id} className="flex flex-col gap-1.5">
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="font-medium">
-                      {area.icon ? `${area.icon} ` : ''}
-                      {area.name}
+              <>
+                {lifeAreas.map((area) => {
+                  const analyticsRow = analytics?.lifeAreaBreakdown.find(
+                    (row) => row.lifeAreaId === area.id,
+                  );
+                  return (
+                    <div key={area.id} className="flex flex-col gap-1.5">
+                      <div className="flex items-center justify-between text-sm">
+                        <span className="font-medium">
+                          {area.icon ? `${area.icon} ` : ''}
+                          {area.name}
+                        </span>
+                        <span className="text-xs text-muted-foreground">
+                          {area.activeGoalCount} goals · {area.openTaskCount} open ·{' '}
+                          {area.averageGoalProgress}%
+                          {analyticsRow ? ` · ${analyticsRow.attentionSharePercent}% share` : ''}
+                        </span>
+                      </div>
+                      <ProgressBar
+                        value={area.averageGoalProgress}
+                        label={`${area.name} progress`}
+                      />
+                    </div>
+                  );
+                })}
+                {analytics ? (
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-xs text-muted-foreground">
+                    <span>
+                      14d Plan Adherence: {analytics.summary.planAdherenceRate}% · Habit
+                      Consistency: {analytics.summary.habitCompletionRate}%
                     </span>
-                    <span className="text-xs text-muted-foreground">
-                      {area.activeGoalCount} goals · {area.openTaskCount} open ·{' '}
-                      {area.averageGoalProgress}%
-                    </span>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setActiveSection('analytics')}
+                    >
+                      View Full Insights
+                    </Button>
                   </div>
-                  <ProgressBar value={area.averageGoalProgress} label={`${area.name} progress`} />
-                </div>
-              ))
+                ) : null}
+              </>
             )}
           </CardContent>
         </Card>

@@ -164,4 +164,8 @@ export interface HayatApi {
     input: IpcRequest<typeof IPC_CHANNELS.ROUTINES_UPDATE>,
   ): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.ROUTINES_UPDATE>>>;
   deleteRoutine(id: string): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.ROUTINES_DELETE>>>;
+
+  getAnalyticsReport(
+    input: IpcRequest<typeof IPC_CHANNELS.ANALYTICS_GET_REPORT>,
+  ): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.ANALYTICS_GET_REPORT>>>;
 }
