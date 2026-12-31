@@ -1,5 +1,6 @@
 import {
   LanguageSchema,
+  SoundSchema,
   ThemeSchema,
   type SettingKey,
   type SettingsGetResponse,
@@ -10,6 +11,7 @@ import type { SettingsRepository } from '../repositories/settings.repository';
 
 export const DEFAULT_THEME = 'system';
 export const DEFAULT_LANGUAGE = 'en';
+export const DEFAULT_SOUND = 'on';
 
 export class SettingsService {
   constructor(private readonly settingsRepository: SettingsRepository) {}
@@ -21,6 +23,9 @@ export class SettingsService {
     }
     if (this.settingsRepository.get('language') === undefined) {
       this.settingsRepository.upsert('language', DEFAULT_LANGUAGE, now);
+    }
+    if (this.settingsRepository.get('sound') === undefined) {
+      this.settingsRepository.upsert('sound', DEFAULT_SOUND, now);
     }
   }
 
@@ -46,6 +51,14 @@ export class SettingsService {
         const parsed = LanguageSchema.safeParse(rawValue);
         if (!parsed.success) {
           throw new AppError('VALIDATION_ERROR', 'Invalid language value.');
+        }
+        this.settingsRepository.upsert(key, parsed.data, new Date().toISOString());
+        return { key, value: parsed.data };
+      }
+      case 'sound': {
+        const parsed = SoundSchema.safeParse(rawValue);
+        if (!parsed.success) {
+          throw new AppError('VALIDATION_ERROR', 'Invalid sound preference value.');
         }
         this.settingsRepository.upsert(key, parsed.data, new Date().toISOString());
         return { key, value: parsed.data };

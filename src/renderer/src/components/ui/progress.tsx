@@ -5,10 +5,18 @@ export interface ProgressBarProps {
   readonly value: number;
   readonly label?: string;
   readonly className?: string;
+  readonly tone?: 'primary' | 'sage' | 'rose';
 }
 
-export function ProgressBar({ value, label, className }: ProgressBarProps): React.JSX.Element {
+export function ProgressBar({
+  value,
+  label,
+  className,
+  tone = 'sage',
+}: ProgressBarProps): React.JSX.Element {
   const clamped = Math.max(0, Math.min(100, Math.round(value)));
+  const fillClass = tone === 'primary' ? 'bg-primary' : tone === 'rose' ? 'bg-rose' : 'bg-success';
+
   return (
     <div
       role="progressbar"
@@ -19,7 +27,7 @@ export function ProgressBar({ value, label, className }: ProgressBarProps): Reac
       className={cn('h-2 w-full overflow-hidden rounded-full bg-secondary', className)}
     >
       <div
-        className="h-full rounded-full bg-primary transition-all"
+        className={cn('h-full rounded-full transition-all duration-300 ease-out', fillClass)}
         style={{ width: `${clamped}%` }}
       />
     </div>

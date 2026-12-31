@@ -24,6 +24,7 @@ import { ProgressBar } from '@/components/ui/progress';
 import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { useHayatStore } from '@/hooks/useHayatStore';
+import { labelValue, tr } from '@/lib/i18n';
 
 function formatToday(): string {
   const now = new Date();
@@ -38,6 +39,7 @@ export function WellbeingView(): React.JSX.Element {
     wellbeing,
     wellbeingStartDate,
     wellbeingEndDate,
+    language,
     busy,
     setWellbeingWindow,
     createAppCategory,
@@ -53,6 +55,8 @@ export function WellbeingView(): React.JSX.Element {
     createReductionPlan,
     updateReductionPlan,
   } = useHayatStore();
+
+  const t = (en: string, ar: string): string => tr(language, en, ar);
 
   const [rangeStart, setRangeStart] = useState(wellbeingStartDate);
   const [rangeEnd, setRangeEnd] = useState(wellbeingEndDate);
@@ -93,8 +97,12 @@ export function WellbeingView(): React.JSX.Element {
   if (!wellbeing) {
     return (
       <div className="space-y-4">
-        <h1 className="text-2xl font-semibold tracking-tight">Digital Wellbeing</h1>
-        <p className="text-sm text-muted-foreground">Loading digital wellbeing telemetry...</p>
+        <h1 className="text-2xl font-semibold tracking-tight">
+          {t('Digital Wellbeing', 'العافية الرقمية')}
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          {t('Loading digital wellbeing telemetry...', 'جارٍ تحميل بيانات العافية الرقمية...')}
+        </p>
       </div>
     );
   }
@@ -201,20 +209,24 @@ export function WellbeingView(): React.JSX.Element {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="space-y-8">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-5">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Digital Wellbeing</h1>
-          <p className="text-sm text-muted-foreground">
-            Track manual and imported screen time, manage daily usage limits, log distraction
-            triggers, and run phone-free focus sessions.
+          <h1 className="text-3xl font-semibold tracking-tight">
+            {t('Digital Wellbeing', 'العافية الرقمية')}
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {t(
+              'Track manual and imported screen time, manage daily usage limits, log distraction triggers, and run phone-free focus sessions.',
+              'تابع وقت الشاشة المسجل والمستورد، وأدر حدود الاستخدام اليومية، وسجّل مسببات التشتت، وابدأ جلسات تركيز بعيداً عن الهاتف.',
+            )}
           </p>
         </div>
 
         <form onSubmit={handleFilterRange} className="flex flex-wrap items-end gap-2">
           <div>
             <label htmlFor="wb-start" className="mb-1 block text-xs text-muted-foreground">
-              From
+              {t('From', 'من')}
             </label>
             <Input
               id="wb-start"
@@ -225,7 +237,7 @@ export function WellbeingView(): React.JSX.Element {
           </div>
           <div>
             <label htmlFor="wb-end" className="mb-1 block text-xs text-muted-foreground">
-              To
+              {t('To', 'إلى')}
             </label>
             <Input
               id="wb-end"
@@ -235,7 +247,7 @@ export function WellbeingView(): React.JSX.Element {
             />
           </div>
           <Button type="submit" variant="outline" disabled={busy}>
-            Apply range
+            {t('Apply range', 'تطبيق الفترة')}
           </Button>
         </form>
       </div>
@@ -244,76 +256,99 @@ export function WellbeingView(): React.JSX.Element {
         <div className="space-y-1 text-xs">
           <p className="font-medium">
             {wellbeing.summary.isPatternDataSufficient
-              ? 'Usage Pattern Summary'
-              : 'Pattern Data Notice (BR-040 / BR-043)'}
+              ? t('Usage Pattern Summary', 'ملخص نمط الاستخدام')
+              : t(
+                  'Pattern Data Notice (BR-040 / BR-043)',
+                  'تنبيه كفاية بيانات النمط (BR-040 / BR-043)',
+                )}
           </p>
           {wellbeing.summary.patternInsights.map((insight, index) => (
             <p key={index}>{insight}</p>
           ))}
           <p className="text-muted-foreground">
-            Desktop scope: mobile app blocking requires a dedicated companion integration; HAYAT
-            tracks manual entries, CSV/JSON imports, and phone-free focus sessions honestly without
-            claiming remote device control.
+            {t(
+              'Desktop scope: mobile app blocking requires a dedicated companion integration; HAYAT tracks manual entries, CSV/JSON imports, and phone-free focus sessions honestly without claiming remote device control.',
+              'نطاق سطح المكتب: حظر تطبيقات الهاتف يتطلب تكاملاً مخصصاً عبر الهاتف؛ يتتبع تطبيق حياة الإدخالات اليدوية، واستيراد CSV/JSON، وجلسات التركيز بدون هاتف بشفافية دون ادعاء التحكم عن بُعد في الأجهزة.',
+            )}
           </p>
         </div>
       </Alert>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>
-              Total Screen Time ({wellbeing.startDate} – {wellbeing.endDate})
-            </CardDescription>
-            <CardTitle className="text-2xl">{wellbeing.summary.totalMinutes}m</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-wrap gap-1.5 text-xs">
-            <Badge variant="outline">Manual: {wellbeing.summary.manualMinutes}m</Badge>
-            <Badge variant="outline">Imported: {wellbeing.summary.importedMinutes}m</Badge>
-          </CardContent>
-        </Card>
+      <section className="grid gap-6 rounded-xl border border-border bg-card p-6 md:grid-cols-2 lg:grid-cols-4">
+        <div>
+          <p className="text-xs text-muted-foreground">
+            {t('Total Screen Time', 'إجمالي وقت الشاشة')} ({wellbeing.startDate} –{' '}
+            {wellbeing.endDate})
+          </p>
+          <p className="mt-1 text-2xl font-semibold tracking-tight">
+            {wellbeing.summary.totalMinutes}
+            {t('m', ' د')}
+          </p>
+          <div className="mt-2 flex flex-wrap gap-1.5 text-xs">
+            <Badge variant="outline">
+              {t('Manual', 'يدوي')}: {wellbeing.summary.manualMinutes}
+              {t('m', ' د')}
+            </Badge>
+            <Badge variant="outline">
+              {t('Imported', 'مستورد')}: {wellbeing.summary.importedMinutes}
+              {t('m', ' د')}
+            </Badge>
+          </div>
+        </div>
 
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Measurement Breakdown (BR-043)</CardDescription>
-            <CardTitle className="text-2xl">
-              {wellbeing.summary.recordedMinutes}m recorded
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="text-xs text-muted-foreground">
-            Estimated: {wellbeing.summary.estimatedMinutes}m · Integration:{' '}
-            {wellbeing.summary.integrationMinutes}m
-          </CardContent>
-        </Card>
+        <div>
+          <p className="text-xs text-muted-foreground">
+            {t('Measurement Breakdown (BR-043)', 'تفصيل نوع القياس (BR-043)')}
+          </p>
+          <p className="mt-1 text-2xl font-semibold tracking-tight">
+            {wellbeing.summary.recordedMinutes}
+            {t('m recorded', ' د مسجّل بدقة')}
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {t('Estimated', 'تقديري')}: {wellbeing.summary.estimatedMinutes}
+            {t('m', ' د')} · {t('Integration', 'تكامل')}: {wellbeing.summary.integrationMinutes}
+            {t('m', ' د')}
+          </p>
+        </div>
 
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Category Quality</CardDescription>
-            <CardTitle className="text-2xl">
-              {wellbeing.summary.productiveMinutes}m productive
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="text-xs text-muted-foreground">
-            Distracting: {wellbeing.summary.distractingMinutes}m · Distraction events:{' '}
+        <div>
+          <p className="text-xs text-muted-foreground">{t('Category Quality', 'جودة التصنيف')}</p>
+          <p className="mt-1 text-2xl font-semibold tracking-tight">
+            {wellbeing.summary.productiveMinutes}
+            {t('m productive', ' د مثمرة')}
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {t('Distracting', 'مشتّت')}: {wellbeing.summary.distractingMinutes}
+            {t('m', ' د')} · {t('Distraction events', 'مرات التشتت')}:{' '}
             {wellbeing.summary.totalDistractionEvents}
-          </CardContent>
-        </Card>
+          </p>
+        </div>
 
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Phone-Free Time</CardDescription>
-            <CardTitle className="text-2xl">{wellbeing.summary.totalPhoneFreeMinutes}m</CardTitle>
-          </CardHeader>
-          <CardContent className="text-xs text-muted-foreground">
-            Completed offline / phone-free sessions in range
-          </CardContent>
-        </Card>
-      </div>
+        <div>
+          <p className="text-xs text-muted-foreground">{t('Phone-Free Time', 'الوقت بدون هاتف')}</p>
+          <p className="mt-1 text-2xl font-semibold tracking-tight">
+            {wellbeing.summary.totalPhoneFreeMinutes}
+            {t('m', ' د')}
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {t(
+              'Completed offline / phone-free sessions in range',
+              'الجلسات المكتملة بدون هاتف خلال الفترة المحددة',
+            )}
+          </p>
+        </div>
+      </section>
 
       <Card>
         <CardHeader>
-          <CardTitle>Screen Time & Phone-Free Trend</CardTitle>
+          <CardTitle>
+            {t('Screen Time & Phone-Free Trend', 'اتجاه وقت الشاشة والوقت بدون هاتف')}
+          </CardTitle>
           <CardDescription>
-            Distinguishes manually logged usage, imported records, and completed phone-free minutes.
+            {t(
+              'Distinguishes manually logged usage, imported records, and completed phone-free minutes.',
+              'يميّز بين الاستخدام المسجّل يدوياً، والسجلات المستوردة، ودقائق الجلسات المكتملة بدون هاتف.',
+            )}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -327,20 +362,20 @@ export function WellbeingView(): React.JSX.Element {
                 <Legend />
                 <Bar
                   dataKey="manualMinutes"
-                  name="Manual (m)"
-                  fill="#6C63FF"
+                  name={t('Manual (m)', 'يدوي (د)')}
+                  fill="#9B8B78"
                   radius={[4, 4, 0, 0]}
                 />
                 <Bar
                   dataKey="importedMinutes"
-                  name="Imported (m)"
-                  fill="#E8B56A"
+                  name={t('Imported (m)', 'مستورد (د)')}
+                  fill="#D7B9AE"
                   radius={[4, 4, 0, 0]}
                 />
                 <Bar
                   dataKey="phoneFreeMinutes"
-                  name="Phone-Free (m)"
-                  fill="#52C48A"
+                  name={t('Phone-Free (m)', 'بدون هاتف (د)')}
+                  fill="#A6B5A0"
                   radius={[4, 4, 0, 0]}
                 />
               </BarChart>
@@ -352,10 +387,14 @@ export function WellbeingView(): React.JSX.Element {
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>Log Screen Time & App Categories</CardTitle>
+            <CardTitle>
+              {t('Log Screen Time & App Categories', 'تسجيل وقت الشاشة وتصنيفات التطبيقات')}
+            </CardTitle>
             <CardDescription>
-              Categorize apps (FR-121) and record screen time with explicit source & measurement
-              type.
+              {t(
+                'Categorize apps (FR-121) and record screen time with explicit source & measurement type.',
+                'صنّف التطبيقات (FR-121) وسجّل وقت الشاشة مع توضيح المصدر ونوع القياس.',
+              )}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
@@ -364,22 +403,25 @@ export function WellbeingView(): React.JSX.Element {
               className="grid gap-2 sm:grid-cols-[1fr_auto_auto]"
             >
               <Input
-                aria-label="Category Name"
-                placeholder="New category (e.g., Social Media)"
+                aria-label={t('Category Name', 'اسم التصنيف')}
+                placeholder={t(
+                  'New category (e.g., Social Media)',
+                  'تصنيف جديد (مثلاً: تواصل اجتماعي)',
+                )}
                 value={categoryName}
                 onChange={(e) => setCategoryName(e.target.value)}
               />
               <Select
-                aria-label="Category Classification"
+                aria-label={t('Category Classification', 'نوع التصنيف')}
                 value={categoryClassification}
                 onChange={(e) => setCategoryClassification(e.target.value as AppClassification)}
               >
-                <option value="productive">Productive</option>
-                <option value="neutral">Neutral</option>
-                <option value="distracting">Distracting</option>
+                <option value="productive">{t('Productive', 'مثمر')}</option>
+                <option value="neutral">{t('Neutral', 'محايد')}</option>
+                <option value="distracting">{t('Distracting', 'مشتّت')}</option>
               </Select>
               <Button type="submit" variant="outline" disabled={busy || !categoryName.trim()}>
-                Add category
+                {t('Add category', 'إضافة تصنيف')}
               </Button>
             </form>
 
@@ -396,7 +438,7 @@ export function WellbeingView(): React.JSX.Element {
                           : 'outline'
                     }
                   >
-                    {cat.name} ({cat.classification})
+                    {cat.name} ({labelValue(language, cat.classification)})
                   </Badge>
                 ))}
               </div>
@@ -406,25 +448,25 @@ export function WellbeingView(): React.JSX.Element {
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <label htmlFor="wb-app" className="mb-1 block text-xs font-medium">
-                    Application Name
+                    {t('Application Name', 'اسم التطبيق')}
                   </label>
                   <Input
                     id="wb-app"
-                    placeholder="e.g., YouTube or VS Code"
+                    placeholder={t('e.g., YouTube or VS Code', 'مثلاً: YouTube أو VS Code')}
                     value={appName}
                     onChange={(e) => setAppName(e.target.value)}
                   />
                 </div>
                 <div>
                   <label htmlFor="wb-cat" className="mb-1 block text-xs font-medium">
-                    App Category
+                    {t('App Category', 'تصنيف التطبيق')}
                   </label>
                   <Select
                     id="wb-cat"
                     value={logCategoryId}
                     onChange={(e) => setLogCategoryId(e.target.value)}
                   >
-                    <option value="">Uncategorized</option>
+                    <option value="">{t('Uncategorized', 'غير مصنّف')}</option>
                     {wellbeing.categories.map((cat) => (
                       <option key={cat.id} value={cat.id}>
                         {cat.name}
@@ -434,7 +476,7 @@ export function WellbeingView(): React.JSX.Element {
                 </div>
                 <div>
                   <label htmlFor="wb-mins" className="mb-1 block text-xs font-medium">
-                    Duration (minutes)
+                    {t('Duration (minutes)', 'المدة (بالدقائق)')}
                   </label>
                   <Input
                     id="wb-mins"
@@ -447,7 +489,7 @@ export function WellbeingView(): React.JSX.Element {
                 </div>
                 <div>
                   <label htmlFor="wb-date" className="mb-1 block text-xs font-medium">
-                    Date
+                    {t('Date', 'التاريخ')}
                   </label>
                   <Input
                     id="wb-date"
@@ -458,20 +500,20 @@ export function WellbeingView(): React.JSX.Element {
                 </div>
                 <div>
                   <label htmlFor="wb-source" className="mb-1 block text-xs font-medium">
-                    Record Source
+                    {t('Record Source', 'مصدر السجل')}
                   </label>
                   <Select
                     id="wb-source"
                     value={source}
                     onChange={(e) => setSource(e.target.value as ScreenTimeSource)}
                   >
-                    <option value="manual">Manual entry</option>
-                    <option value="integration">Integration entry</option>
+                    <option value="manual">{t('Manual entry', 'إدخال يدوي')}</option>
+                    <option value="integration">{t('Integration entry', 'إدخال عبر تكامل')}</option>
                   </Select>
                 </div>
                 <div>
                   <label htmlFor="wb-kind" className="mb-1 block text-xs font-medium">
-                    Measurement Kind
+                    {t('Measurement Kind', 'نوع القياس')}
                   </label>
                   <Select
                     id="wb-kind"
@@ -480,19 +522,19 @@ export function WellbeingView(): React.JSX.Element {
                       setMeasurementKind(e.target.value as ScreenTimeMeasurementKind)
                     }
                   >
-                    <option value="recorded">Recorded (measured)</option>
-                    <option value="estimated">Estimated</option>
+                    <option value="recorded">{t('Recorded (measured)', 'مسجّل (مقاس)')}</option>
+                    <option value="estimated">{t('Estimated', 'تقديري')}</option>
                   </Select>
                 </div>
               </div>
               <Input
-                aria-label="Screen time notes"
-                placeholder="Optional note..."
+                aria-label={t('Screen time notes', 'ملاحظات وقت الشاشة')}
+                placeholder={t('Optional note...', 'ملاحظة اختيارية...')}
                 value={logNotes}
                 onChange={(e) => setLogNotes(e.target.value)}
               />
               <Button type="submit" disabled={busy || !appName.trim()}>
-                Log screen time
+                {t('Log screen time', 'تسجيل وقت الشاشة')}
               </Button>
             </form>
           </CardContent>
@@ -500,10 +542,21 @@ export function WellbeingView(): React.JSX.Element {
 
         <Card>
           <CardHeader>
-            <CardTitle>Import Screen Time (CSV / JSON)</CardTitle>
+            <CardTitle>
+              {t('Import Screen Time (CSV / JSON)', 'استيراد وقت الشاشة (CSV / JSON)')}
+            </CardTitle>
             <CardDescription>
-              Import exported screen time records (FR-130). All imported records are explicitly
-              tagged as <code>imported</code>.
+              {language === 'ar' ? (
+                <>
+                  استورد سجلات وقت الشاشة المصدّرة (FR-130). يتم وسم جميع السجلات المستوردة بوضوح
+                  بصفة <code>مستورد</code>.
+                </>
+              ) : (
+                <>
+                  Import exported screen time records (FR-130). All imported records are explicitly
+                  tagged as <code>imported</code>.
+                </>
+              )}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -511,7 +564,7 @@ export function WellbeingView(): React.JSX.Element {
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <label htmlFor="wb-import-fmt" className="mb-1 block text-xs font-medium">
-                    Format
+                    {t('Format', 'الصيغة')}
                   </label>
                   <Select
                     id="wb-import-fmt"
@@ -524,21 +577,21 @@ export function WellbeingView(): React.JSX.Element {
                 </div>
                 <div>
                   <label htmlFor="wb-import-kind" className="mb-1 block text-xs font-medium">
-                    Default Measurement
+                    {t('Default Measurement', 'القياس الافتراضي')}
                   </label>
                   <Select
                     id="wb-import-kind"
                     value={importKind}
                     onChange={(e) => setImportKind(e.target.value as ScreenTimeMeasurementKind)}
                   >
-                    <option value="recorded">Recorded</option>
-                    <option value="estimated">Estimated</option>
+                    <option value="recorded">{t('Recorded', 'مسجّل')}</option>
+                    <option value="estimated">{t('Estimated', 'تقديري')}</option>
                   </Select>
                 </div>
               </div>
               <div>
                 <label htmlFor="wb-import-raw" className="mb-1 block text-xs font-medium">
-                  Paste CSV or JSON Data
+                  {t('Paste CSV or JSON Data', 'الصق بيانات CSV أو JSON')}
                 </label>
                 <Textarea
                   id="wb-import-raw"
@@ -553,7 +606,7 @@ export function WellbeingView(): React.JSX.Element {
                 />
               </div>
               <Button type="submit" disabled={busy || !importRaw.trim()}>
-                Import screen time
+                {t('Import screen time', 'استيراد وقت الشاشة')}
               </Button>
             </form>
           </CardContent>
@@ -563,10 +616,14 @@ export function WellbeingView(): React.JSX.Element {
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>Phone-Free Sessions & Distraction Triggers</CardTitle>
+            <CardTitle>
+              {t('Phone-Free Sessions & Distraction Triggers', 'جلسات بدون هاتف ومسببات التشتت')}
+            </CardTitle>
             <CardDescription>
-              Run intentional phone-free blocks (FR-123) and record distraction triggers (FR-125,
-              FR-126).
+              {t(
+                'Run intentional phone-free blocks (FR-123) and record distraction triggers (FR-125, FR-126).',
+                'نفّذ فترات مقصودة بدون هاتف (FR-123) وسجّل محفزات التشتت (FR-125, FR-126).',
+              )}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-5">
@@ -574,13 +631,16 @@ export function WellbeingView(): React.JSX.Element {
               <div className="rounded-lg border border-primary/40 bg-primary/5 p-4 space-y-3">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm font-semibold">Active Phone-Free Session</p>
+                    <p className="text-sm font-semibold">
+                      {t('Active Phone-Free Session', 'جلسة نشطة بدون هاتف')}
+                    </p>
                     <p className="text-xs text-muted-foreground">
-                      Planned: {wellbeing.activePhoneFreeSession.plannedMinutes}m · Started:{' '}
+                      {t('Planned', 'المخطط')}: {wellbeing.activePhoneFreeSession.plannedMinutes}
+                      {t('m', ' د')} · {t('Started', 'بدأت')}:{' '}
                       {new Date(wellbeing.activePhoneFreeSession.startedAt).toLocaleTimeString()}
                     </p>
                   </div>
-                  <Badge variant="success">Active</Badge>
+                  <Badge variant="success">{labelValue(language, 'active')}</Badge>
                 </div>
                 <div className="flex gap-2">
                   <Button
@@ -594,7 +654,7 @@ export function WellbeingView(): React.JSX.Element {
                       })
                     }
                   >
-                    Complete phone-free
+                    {t('Complete phone-free', 'إكمال الجلسة')}
                   </Button>
                   <Button
                     type="button"
@@ -608,7 +668,7 @@ export function WellbeingView(): React.JSX.Element {
                       })
                     }
                   >
-                    Cancel session
+                    {t('Cancel session', 'إلغاء الجلسة')}
                   </Button>
                 </div>
               </div>
@@ -616,7 +676,7 @@ export function WellbeingView(): React.JSX.Element {
               <form onSubmit={handleStartPhoneFree} className="flex flex-wrap items-end gap-2">
                 <div className="w-32">
                   <label htmlFor="wb-pf-mins" className="mb-1 block text-xs font-medium">
-                    Planned (min)
+                    {t('Planned (min)', 'المدة المخططة (د)')}
                   </label>
                   <Input
                     id="wb-pf-mins"
@@ -629,17 +689,17 @@ export function WellbeingView(): React.JSX.Element {
                 </div>
                 <div className="flex-1 min-w-[160px]">
                   <label htmlFor="wb-pf-notes" className="mb-1 block text-xs font-medium">
-                    Intention / Notes
+                    {t('Intention / Notes', 'النية / الملاحظات')}
                   </label>
                   <Input
                     id="wb-pf-notes"
-                    placeholder="Deep reading without phone"
+                    placeholder={t('Deep reading without phone', 'قراءة عميقة بدون هاتف')}
                     value={phoneFreeNotes}
                     onChange={(e) => setPhoneFreeNotes(e.target.value)}
                   />
                 </div>
                 <Button type="submit" disabled={busy}>
-                  Start phone-free
+                  {t('Start phone-free', 'بدء جلسة بدون هاتف')}
                 </Button>
               </form>
             )}
@@ -647,19 +707,22 @@ export function WellbeingView(): React.JSX.Element {
             <form onSubmit={handleLogDistraction} className="space-y-3 border-t pt-4">
               <div className="grid gap-2 sm:grid-cols-3">
                 <Input
-                  aria-label="Distraction Trigger"
-                  placeholder="Trigger (e.g., Boredom, Notification)"
+                  aria-label={t('Distraction Trigger', 'محفز التشتت')}
+                  placeholder={t(
+                    'Trigger (e.g., Boredom, Notification)',
+                    'المحفز (مثلاً: الملل، إشعار)',
+                  )}
                   value={trigger}
                   onChange={(e) => setTrigger(e.target.value)}
                 />
                 <Input
-                  aria-label="Distraction App"
-                  placeholder="App (optional)"
+                  aria-label={t('Distraction App', 'تطبيق التشتت')}
+                  placeholder={t('App (optional)', 'التطبيق (اختياري)')}
                   value={distractionApp}
                   onChange={(e) => setDistractionApp(e.target.value)}
                 />
                 <Input
-                  aria-label="Distraction Minutes"
+                  aria-label={t('Distraction Minutes', 'دقائق التشتت')}
                   type="number"
                   min={0}
                   max={1440}
@@ -669,13 +732,16 @@ export function WellbeingView(): React.JSX.Element {
               </div>
               <div className="flex gap-2">
                 <Input
-                  aria-label="Distraction Description"
-                  placeholder="What happened or how to prevent it next time?"
+                  aria-label={t('Distraction Description', 'وصف التشتت')}
+                  placeholder={t(
+                    'What happened or how to prevent it next time?',
+                    'ماذا حدث وكيف تمنعه في المرة القادمة؟',
+                  )}
                   value={distractionDesc}
                   onChange={(e) => setDistractionDesc(e.target.value)}
                 />
                 <Button type="submit" variant="outline" disabled={busy || !trigger.trim()}>
-                  Log distraction
+                  {t('Log distraction', 'تسجيل التشتت')}
                 </Button>
               </div>
             </form>
@@ -690,7 +756,8 @@ export function WellbeingView(): React.JSX.Element {
                     <div>
                       <span className="font-medium">{item.trigger}</span>
                       {item.applicationName ? ` · ${item.applicationName}` : ''} ·{' '}
-                      {item.durationMinutes}m ({item.logDate})
+                      {item.durationMinutes}
+                      {t('m', ' د')} ({item.logDate})
                       {item.description ? (
                         <p className="text-muted-foreground">{item.description}</p>
                       ) : null}
@@ -702,7 +769,7 @@ export function WellbeingView(): React.JSX.Element {
                       disabled={busy}
                       onClick={() => void deleteDistraction(item.id)}
                     >
-                      Remove
+                      {t('Remove', 'إزالة')}
                     </Button>
                   </div>
                 ))}
@@ -713,19 +780,29 @@ export function WellbeingView(): React.JSX.Element {
 
         <Card>
           <CardHeader>
-            <CardTitle>Daily Targets & Gradual Reduction Plans</CardTitle>
+            <CardTitle>
+              {t(
+                'Daily Targets & Gradual Reduction Plans',
+                'الأهداف اليومية وخطط التقليل التدريجي',
+              )}
+            </CardTitle>
             <CardDescription>
-              Configure daily screen time limits (FR-122) and multi-week reduction targets (FR-127).
+              {t(
+                'Configure daily screen time limits (FR-122) and multi-week reduction targets (FR-127).',
+                'اضبط حدود الاستخدام اليومي (FR-122) وأهداف التقليل على مدار الأسابيع (FR-127).',
+              )}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-5">
             <form onSubmit={handleSetLimit} className="grid gap-2 sm:grid-cols-[1fr_110px_auto]">
               <Select
-                aria-label="Limit Category"
+                aria-label={t('Limit Category', 'تصنيف الحد اليومي')}
                 value={limitCategoryId}
                 onChange={(e) => setLimitCategoryId(e.target.value)}
               >
-                <option value="">All screen time (Daily total)</option>
+                <option value="">
+                  {t('All screen time (Daily total)', 'كل وقت الشاشة (الإجمالي اليومي)')}
+                </option>
                 {wellbeing.categories.map((cat) => (
                   <option key={cat.id} value={cat.id}>
                     {cat.name}
@@ -733,7 +810,7 @@ export function WellbeingView(): React.JSX.Element {
                 ))}
               </Select>
               <Input
-                aria-label="Daily Limit Minutes"
+                aria-label={t('Daily Limit Minutes', 'الحد اليومي بالدقائق')}
                 type="number"
                 min={1}
                 max={1440}
@@ -741,7 +818,7 @@ export function WellbeingView(): React.JSX.Element {
                 onChange={(e) => setDailyLimitMinutes(e.target.value)}
               />
               <Button type="submit" disabled={busy}>
-                Set target
+                {t('Set target', 'تعيين الهدف')}
               </Button>
             </form>
 
@@ -756,12 +833,15 @@ export function WellbeingView(): React.JSX.Element {
                     <div key={limit.id} className="space-y-1.5 rounded-md border p-3 text-xs">
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-medium">
-                          {limit.categoryName ?? 'All Screen Time'} — {limit.todayMinutes} /{' '}
-                          {limit.dailyLimitMinutes} min today
+                          {limit.categoryName ?? t('All Screen Time', 'كل وقت الشاشة')} —{' '}
+                          {limit.todayMinutes} / {limit.dailyLimitMinutes}{' '}
+                          {t('min today', 'دقيقة اليوم')}
                         </span>
                         <div className="flex items-center gap-1.5">
                           <Badge variant={limit.isExceeded ? 'destructive' : 'success'}>
-                            {limit.isExceeded ? 'Exceeded' : 'On Target'}
+                            {limit.isExceeded
+                              ? t('Exceeded', 'تم التجاوز')
+                              : t('On Target', 'ضمن الهدف')}
                           </Badge>
                           <Button
                             type="button"
@@ -770,11 +850,14 @@ export function WellbeingView(): React.JSX.Element {
                             disabled={busy}
                             onClick={() => void deleteUsageLimit(limit.id)}
                           >
-                            Remove
+                            {t('Remove', 'إزالة')}
                           </Button>
                         </div>
                       </div>
-                      <ProgressBar value={pct} label="Daily target usage" />
+                      <ProgressBar
+                        value={pct}
+                        label={t('Daily target usage', 'الاستهلاك من الهدف اليومي')}
+                      />
                     </div>
                   );
                 })}
@@ -784,17 +867,20 @@ export function WellbeingView(): React.JSX.Element {
             <form onSubmit={handleCreatePlan} className="space-y-3 border-t pt-4">
               <div className="grid gap-2 sm:grid-cols-2">
                 <Input
-                  aria-label="Reduction Plan Title"
-                  placeholder="Plan title (e.g., Cut Social Scrolling)"
+                  aria-label={t('Reduction Plan Title', 'عنوان خطة التقليل')}
+                  placeholder={t(
+                    'Plan title (e.g., Cut Social Scrolling)',
+                    'عنوان الخطة (مثلاً: تقليل تصفح التواصل)',
+                  )}
                   value={planTitle}
                   onChange={(e) => setPlanTitle(e.target.value)}
                 />
                 <Select
-                  aria-label="Reduction Plan Category"
+                  aria-label={t('Reduction Plan Category', 'تصنيف خطة التقليل')}
                   value={planCategoryId}
                   onChange={(e) => setPlanCategoryId(e.target.value)}
                 >
-                  <option value="">All screen time</option>
+                  <option value="">{t('All screen time', 'كل وقت الشاشة')}</option>
                   {wellbeing.categories.map((cat) => (
                     <option key={cat.id} value={cat.id}>
                       {cat.name}
@@ -803,7 +889,7 @@ export function WellbeingView(): React.JSX.Element {
                 </Select>
                 <div>
                   <label htmlFor="wb-plan-base" className="mb-1 block text-xs font-medium">
-                    Baseline (min/day)
+                    {t('Baseline (min/day)', 'المعدل الأساسي (د/يوم)')}
                   </label>
                   <Input
                     id="wb-plan-base"
@@ -815,7 +901,7 @@ export function WellbeingView(): React.JSX.Element {
                 </div>
                 <div>
                   <label htmlFor="wb-plan-target" className="mb-1 block text-xs font-medium">
-                    Target (min/day)
+                    {t('Target (min/day)', 'الهدف (د/يوم)')}
                   </label>
                   <Input
                     id="wb-plan-target"
@@ -829,7 +915,7 @@ export function WellbeingView(): React.JSX.Element {
               <div className="flex flex-wrap items-end gap-2">
                 <div>
                   <label htmlFor="wb-plan-end" className="mb-1 block text-xs font-medium">
-                    Target End Date
+                    {t('Target End Date', 'تاريخ الانتهاء المستهدف')}
                   </label>
                   <Input
                     id="wb-plan-end"
@@ -839,7 +925,7 @@ export function WellbeingView(): React.JSX.Element {
                   />
                 </div>
                 <Button type="submit" variant="outline" disabled={busy || !planTitle.trim()}>
-                  Create reduction plan
+                  {t('Create reduction plan', 'إنشاء خطة تقليل')}
                 </Button>
               </div>
             </form>
@@ -853,16 +939,19 @@ export function WellbeingView(): React.JSX.Element {
                   >
                     <div>
                       <p className="font-medium">
-                        {plan.title} ({plan.categoryName ?? 'All'})
+                        {plan.title} ({plan.categoryName ?? t('All', 'الكل')})
                       </p>
                       <p className="text-muted-foreground">
-                        Baseline {plan.baselineMinutes}m → Target {plan.targetMinutes}m · Current
-                        avg: {plan.currentDailyAverageMinutes}m/day · Until {plan.endDate}
+                        {t('Baseline', 'الأساس')} {plan.baselineMinutes}
+                        {t('m', ' د')} → {t('Target', 'الهدف')} {plan.targetMinutes}
+                        {t('m', ' د')} · {t('Current avg', 'المتوسط الحالي')}:{' '}
+                        {plan.currentDailyAverageMinutes}
+                        {t('m/day', ' د/يوم')} · {t('Until', 'حتى')} {plan.endDate}
                       </p>
                     </div>
                     <div className="flex items-center gap-1.5">
                       <Badge variant={plan.status === 'completed' ? 'success' : 'outline'}>
-                        {plan.status}
+                        {labelValue(language, plan.status)}
                       </Badge>
                       {plan.status === 'active' ? (
                         <Button
@@ -874,7 +963,7 @@ export function WellbeingView(): React.JSX.Element {
                             void updateReductionPlan({ id: plan.id, status: 'completed' })
                           }
                         >
-                          Mark completed
+                          {t('Mark completed', 'تعيين كمكتملة')}
                         </Button>
                       ) : null}
                     </div>
@@ -888,18 +977,30 @@ export function WellbeingView(): React.JSX.Element {
 
       <Card>
         <CardHeader>
-          <CardTitle>Screen Time Records</CardTitle>
+          <CardTitle>{t('Screen Time Records', 'سجلات وقت الشاشة')}</CardTitle>
           <CardDescription>
-            Every record clearly shows its source (<code>manual</code> / <code>imported</code> /{' '}
-            <code>integration</code>) and measurement kind (<code>recorded</code> /{' '}
-            <code>estimated</code>).
+            {language === 'ar' ? (
+              <>
+                يوضح كل سجل مصدره (<code>يدوي</code> / <code>مستورد</code> / <code>تكامل</code>)
+                ونوع قياسه (<code>مسجّل</code> / <code>تقديري</code>).
+              </>
+            ) : (
+              <>
+                Every record clearly shows its source (<code>manual</code> / <code>imported</code> /{' '}
+                <code>integration</code>) and measurement kind (<code>recorded</code> /{' '}
+                <code>estimated</code>).
+              </>
+            )}
           </CardDescription>
         </CardHeader>
         <CardContent>
           {wellbeing.screenTimeLogs.length === 0 ? (
             <EmptyState
-              title="No screen time records yet"
-              description="Log an application session manually or import a CSV/JSON file above."
+              title={t('No screen time records yet', 'لا توجد سجلات وقت شاشة بعد')}
+              description={t(
+                'Log an application session manually or import a CSV/JSON file above.',
+                'سجّل جلسة استخدام تطبيق يدوياً أو استورد ملف CSV/JSON من الأعلى.',
+              )}
             />
           ) : (
             <div className="space-y-2">
@@ -911,12 +1012,15 @@ export function WellbeingView(): React.JSX.Element {
                   <div className="space-y-0.5">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-medium">{log.applicationName}</span>
-                      <Badge variant="outline">{log.durationMinutes}m</Badge>
+                      <Badge variant="outline">
+                        {log.durationMinutes}
+                        {t('m', ' د')}
+                      </Badge>
                       <Badge variant={log.source === 'imported' ? 'warning' : 'default'}>
-                        {log.source}
+                        {labelValue(language, log.source)}
                       </Badge>
                       <Badge variant={log.measurementKind === 'estimated' ? 'warning' : 'success'}>
-                        {log.measurementKind}
+                        {labelValue(language, log.measurementKind)}
                       </Badge>
                       {log.categoryName ? (
                         <Badge variant="outline">{log.categoryName}</Badge>
@@ -934,7 +1038,7 @@ export function WellbeingView(): React.JSX.Element {
                     disabled={busy}
                     onClick={() => void deleteScreenTime(log.id)}
                   >
-                    Delete
+                    {t('Delete', 'حذف')}
                   </Button>
                 </div>
               ))}

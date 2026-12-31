@@ -9,8 +9,18 @@ import { Input } from '@/components/ui/input';
 import { ProgressBar } from '@/components/ui/progress';
 import { Select } from '@/components/ui/select';
 import { useHayatStore } from '@/hooks/useHayatStore';
+import { labelValue, tr } from '@/lib/i18n';
 
-const WEEKDAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
+const WEEKDAY_NAMES_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
+const WEEKDAY_NAMES_AR = [
+  'الأحد',
+  'الاثنين',
+  'الثلاثاء',
+  'الأربعاء',
+  'الخميس',
+  'الجمعة',
+  'السبت',
+] as const;
 
 export function PlannerView(): React.JSX.Element {
   const {
@@ -19,6 +29,7 @@ export function PlannerView(): React.JSX.Element {
     allTasks,
     plannerStartDate,
     plannerDays,
+    language,
     busy,
     setPlannerWindow,
     setAvailabilityRule,
@@ -32,18 +43,19 @@ export function PlannerView(): React.JSX.Element {
     clearPlanProposal,
   } = useHayatStore();
 
+  const t = (en: string, ar: string): string => tr(language, en, ar);
+  const weekdayNames = language === 'ar' ? WEEKDAY_NAMES_AR : WEEKDAY_NAMES_EN;
+
   const openTasks = allTasks.filter(
     (task) => task.status !== 'completed' && task.status !== 'cancelled',
   );
 
-  // Time block creation form
   const [blockTitle, setBlockTitle] = useState('');
   const [blockTaskId, setBlockTaskId] = useState('');
   const [blockDate, setBlockDate] = useState(plannerStartDate);
   const [blockStartTime, setBlockStartTime] = useState('09:00');
   const [blockEndTime, setBlockEndTime] = useState('10:00');
 
-  // Fixed commitment creation form
   const [eventTitle, setEventTitle] = useState('');
   const [eventDate, setEventDate] = useState(plannerStartDate);
   const [eventStartTime, setEventStartTime] = useState('12:00');
@@ -77,13 +89,17 @@ export function PlannerView(): React.JSX.Element {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="flex flex-col gap-8">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-5">
         <div>
-          <h1 className="text-3xl font-semibold tracking-tight">Daily & Weekly Planner</h1>
-          <p className="text-sm text-muted-foreground">
-            Schedule time blocks inside your availability, detect conflicts, and monitor workload
-            capacity.
+          <h1 className="text-3xl font-semibold tracking-tight">
+            {t('Daily & Weekly Planner', 'المخطط اليومي والأسبوعي')}
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {t(
+              'Schedule time blocks inside your availability, detect conflicts, and monitor workload capacity.',
+              'نظّم كتل الوقت ضمن ساعات توافرك، واكتشف التعارضات وضغط العمل مبكراً.',
+            )}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -99,18 +115,18 @@ export function PlannerView(): React.JSX.Element {
             variant={plannerDays === 1 ? 'default' : 'outline'}
             onClick={() => void setPlannerWindow(plannerStartDate, 1)}
           >
-            Day
+            {t('Day', 'يوم')}
           </Button>
           <Button
             size="sm"
             variant={plannerDays === 7 ? 'default' : 'outline'}
             onClick={() => void setPlannerWindow(plannerStartDate, 7)}
           >
-            Week
+            {t('Week', 'أسبوع')}
           </Button>
           <Button size="sm" disabled={busy} onClick={() => void generatePlanProposal()}>
             <Sparkles className="h-4 w-4" />
-            Suggest Schedule
+            {t('Suggest Schedule', 'اقتراح جدول')}
           </Button>
         </div>
       </div>
@@ -120,8 +136,10 @@ export function PlannerView(): React.JSX.Element {
           <div className="flex items-center gap-2">
             <AlertTriangle className="h-4 w-4 shrink-0" />
             <span>
-              Workload exceeds available time on one or more days ({planner.totalPlannedMinutes}m
-              planned vs {planner.totalAvailableMinutes}m available).
+              {t(
+                `Workload exceeds available time on one or more days (${planner.totalPlannedMinutes}m planned vs ${planner.totalAvailableMinutes}m available).`,
+                `العبء المخطط يتجاوز الوقت المتاح في يوم أو أكثر (${planner.totalPlannedMinutes}د مخطط مقابل ${planner.totalAvailableMinutes}د متاح).`,
+              )}
             </span>
           </div>
         </Alert>
@@ -130,11 +148,14 @@ export function PlannerView(): React.JSX.Element {
       {planner && planner.conflicts.length > 0 ? (
         <Alert variant="destructive">
           <div className="flex flex-col gap-1">
-            <strong>Scheduling conflicts detected ({planner.conflicts.length}):</strong>
+            <strong>
+              {t('Scheduling conflicts detected', 'تم اكتشاف تعارضات في الجدول')} (
+              {planner.conflicts.length}):
+            </strong>
             {planner.conflicts.map((conflict, idx) => (
               <span key={`${conflict.sourceId}-${conflict.targetId}-${idx}`} className="text-xs">
-                {conflict.sourceTitle} overlaps {conflict.targetTitle} ({conflict.startAt} –{' '}
-                {conflict.endAt})
+                {conflict.sourceTitle} {t('overlaps', 'يتداخل مع')} {conflict.targetTitle} (
+                {conflict.startAt} – {conflict.endAt})
               </span>
             ))}
           </div>
@@ -146,25 +167,29 @@ export function PlannerView(): React.JSX.Element {
           <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
             <div>
               <CardTitle>
-                Proposed Schedule ({planProposal.startDate} to {planProposal.endDate})
+                {t('Proposed Schedule', 'الجدول المقترح')} ({planProposal.startDate}{' '}
+                {t('to', 'إلى')} {planProposal.endDate})
               </CardTitle>
               <CardDescription>
-                Review proposed blocks before saving ({planProposal.totalProposedMinutes}m
-                scheduled, {planProposal.remainingCapacityMinutes}m free capacity remaining).
+                {t(
+                  `Review proposed blocks before saving (${planProposal.totalProposedMinutes}m scheduled, ${planProposal.remainingCapacityMinutes}m free capacity remaining).`,
+                  `راجع الكتل المقترحة قبل الحفظ (${planProposal.totalProposedMinutes}د مجدولة، يتبقى ${planProposal.remainingCapacityMinutes}د متاحة).`,
+                )}
               </CardDescription>
             </div>
             <div className="flex gap-2">
               <Button variant="outline" size="sm" onClick={clearPlanProposal}>
                 <X className="h-4 w-4" />
-                Reject
+                {t('Reject', 'رفض')}
               </Button>
               <Button
                 size="sm"
+                sound="complete"
                 disabled={busy || planProposal.proposedBlocks.length === 0}
                 onClick={() => void applyPlanProposal()}
               >
                 <Check className="h-4 w-4" />
-                Approve & Apply
+                {t('Approve & Apply', 'موافقة وتطبيق')}
               </Button>
             </div>
           </CardHeader>
@@ -176,7 +201,10 @@ export function PlannerView(): React.JSX.Element {
             ))}
             {planProposal.proposedBlocks.length === 0 ? (
               <p className="text-sm text-muted-foreground">
-                No tasks could be placed into the remaining free slots.
+                {t(
+                  'No tasks could be placed into the remaining free slots.',
+                  'تعذّر تسكين مهام في الفترات المتاحة المتبقية.',
+                )}
               </p>
             ) : (
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -188,23 +216,25 @@ export function PlannerView(): React.JSX.Element {
                     <div>
                       <p className="font-medium">{block.title}</p>
                       <p className="text-xs text-muted-foreground">
-                        {block.startAt} → {block.endAt.slice(11)} ({block.durationMinutes}m)
+                        {block.startAt} → {block.endAt.slice(11)} ({block.durationMinutes}
+                        {t('m', 'د')})
                       </p>
                     </div>
-                    <Badge variant="primary">{block.priority}</Badge>
+                    <Badge variant="primary">{labelValue(language, block.priority)}</Badge>
                   </div>
                 ))}
               </div>
             )}
             {planProposal.unscheduledTasks.length > 0 ? (
-              <div className="rounded-lg border bg-background/40 p-3 text-xs">
+              <div className="rounded-lg border bg-surface-subtle p-3 text-xs">
                 <p className="font-medium">
-                  Left unscheduled ({planProposal.unscheduledTasks.length}):
+                  {t('Left unscheduled', 'مهام لم تُجدول')} ({planProposal.unscheduledTasks.length}):
                 </p>
-                <ul className="mt-1 list-disc pl-4 text-muted-foreground">
+                <ul className="mt-1 list-disc ps-4 text-muted-foreground">
                   {planProposal.unscheduledTasks.map((u) => (
                     <li key={u.taskId}>
-                      {u.title} ({u.estimatedMinutes}m) — {u.reason}
+                      {u.title} ({u.estimatedMinutes}
+                      {t('m', 'د')}) — {u.reason}
                     </li>
                   ))}
                 </ul>
@@ -218,16 +248,19 @@ export function PlannerView(): React.JSX.Element {
         <div className="flex flex-col gap-6 lg:col-span-1">
           <Card>
             <CardHeader>
-              <CardTitle>Schedule Time Block</CardTitle>
+              <CardTitle>{t('Schedule Time Block', 'جدولة كتلة وقت')}</CardTitle>
               <CardDescription>
-                Assign a task or focused block to a specific window.
+                {t(
+                  'Assign a task or focused block to a specific window.',
+                  'خصّص مهمة أو وقت تركيز لفترة محددة.',
+                )}
               </CardDescription>
             </CardHeader>
             <CardContent>
               <form onSubmit={(e) => void handleCreateBlock(e)} className="flex flex-col gap-3">
                 <div className="flex flex-col gap-1">
                   <label htmlFor="block-task" className="text-xs font-medium">
-                    Link Task (optional)
+                    {t('Link Task (optional)', 'ربط مهمة (اختياري)')}
                   </label>
                   <Select
                     id="block-task"
@@ -235,13 +268,13 @@ export function PlannerView(): React.JSX.Element {
                     onChange={(e) => {
                       const nextId = e.target.value;
                       setBlockTaskId(nextId);
-                      const found = openTasks.find((t) => t.id === nextId);
+                      const found = openTasks.find((task) => task.id === nextId);
                       if (found && !blockTitle.trim()) {
                         setBlockTitle(found.title);
                       }
                     }}
                   >
-                    <option value="">Standalone activity</option>
+                    <option value="">{t('Standalone activity', 'نشاط مستقل')}</option>
                     {openTasks.map((task) => (
                       <option key={task.id} value={task.id}>
                         {task.title}
@@ -251,11 +284,11 @@ export function PlannerView(): React.JSX.Element {
                 </div>
                 <div className="flex flex-col gap-1">
                   <label htmlFor="block-title" className="text-xs font-medium">
-                    Block Title
+                    {t('Block Title', 'عنوان الفترة')}
                   </label>
                   <Input
                     id="block-title"
-                    placeholder="Deep work session"
+                    placeholder={t('Deep work session', 'جلسة عمل عميق')}
                     value={blockTitle}
                     onChange={(e) => setBlockTitle(e.target.value)}
                     required
@@ -263,7 +296,7 @@ export function PlannerView(): React.JSX.Element {
                 </div>
                 <div className="flex flex-col gap-1">
                   <label htmlFor="block-date" className="text-xs font-medium">
-                    Date
+                    {t('Date', 'التاريخ')}
                   </label>
                   <Input
                     id="block-date"
@@ -276,7 +309,7 @@ export function PlannerView(): React.JSX.Element {
                 <div className="grid grid-cols-2 gap-2">
                   <div className="flex flex-col gap-1">
                     <label htmlFor="block-start" className="text-xs font-medium">
-                      Start
+                      {t('Start', 'البداية')}
                     </label>
                     <Input
                       id="block-start"
@@ -288,7 +321,7 @@ export function PlannerView(): React.JSX.Element {
                   </div>
                   <div className="flex flex-col gap-1">
                     <label htmlFor="block-end" className="text-xs font-medium">
-                      End
+                      {t('End', 'النهاية')}
                     </label>
                     <Input
                       id="block-end"
@@ -301,7 +334,7 @@ export function PlannerView(): React.JSX.Element {
                 </div>
                 <Button type="submit" disabled={busy || !blockTitle.trim()}>
                   <Plus className="h-4 w-4" />
-                  Add time block
+                  {t('Add time block', 'إضافة كتلة وقت')}
                 </Button>
               </form>
             </CardContent>
@@ -309,14 +342,19 @@ export function PlannerView(): React.JSX.Element {
 
           <Card>
             <CardHeader>
-              <CardTitle>Fixed Commitments</CardTitle>
-              <CardDescription>Protected events that rescheduling will not move.</CardDescription>
+              <CardTitle>{t('Fixed Commitments', 'المواعيد الثابتة')}</CardTitle>
+              <CardDescription>
+                {t(
+                  'Protected events that rescheduling will not move.',
+                  'مواعيد محمية لا يغيّرها التخطيط التلقائي.',
+                )}
+              </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-3">
               <form onSubmit={(e) => void handleCreateEvent(e)} className="flex flex-col gap-2">
                 <Input
                   aria-label="Commitment title"
-                  placeholder="Meeting / class / appointment"
+                  placeholder={t('Meeting / class / appointment', 'اجتماع / محاضرة / موعد')}
                   value={eventTitle}
                   onChange={(e) => setEventTitle(e.target.value)}
                   required
@@ -345,7 +383,7 @@ export function PlannerView(): React.JSX.Element {
                   />
                 </div>
                 <Button type="submit" variant="outline" disabled={busy || !eventTitle.trim()}>
-                  Add fixed commitment
+                  {t('Add fixed commitment', 'إضافة موعد ثابت')}
                 </Button>
               </form>
 
@@ -383,10 +421,14 @@ export function PlannerView(): React.JSX.Element {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Calendar className="h-4 w-4 text-primary" />
-                Workload & Capacity ({planner?.startDate} – {planner?.endDate})
+                {t('Workload & Capacity', 'الحمل والسعة الزمنية')} ({planner?.startDate} –{' '}
+                {planner?.endDate})
               </CardTitle>
               <CardDescription>
-                Net available minutes after fixed commitments vs. planned time blocks.
+                {t(
+                  'Net available minutes after fixed commitments vs. planned time blocks.',
+                  'صافي الدقائق المتاحة بعد المواعيد الثابتة مقارنة بكتل الوقت المخططة.',
+                )}
               </CardDescription>
             </CardHeader>
             <CardContent className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -402,7 +444,9 @@ export function PlannerView(): React.JSX.Element {
                     <div className="flex items-center justify-between text-xs">
                       <span className="font-semibold">{day.date}</span>
                       <Badge variant={day.isOverloaded ? 'destructive' : 'outline'}>
-                        {day.plannedMinutes}m / {day.availableMinutes}m
+                        {day.plannedMinutes}
+                        {t('m', 'د')} / {day.availableMinutes}
+                        {t('m', 'د')}
                       </Badge>
                     </div>
                     <ProgressBar value={Math.min(100, ratio)} label={`${day.date} capacity`} />
@@ -416,41 +460,47 @@ export function PlannerView(): React.JSX.Element {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Clock className="h-4 w-4 text-primary" />
-                Scheduled Time Blocks ({planner?.timeBlocks.length ?? 0})
+                {t('Scheduled Time Blocks', 'كتل الوقت المجدولة')} (
+                {planner?.timeBlocks.length ?? 0})
               </CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-2">
               {!planner || planner.timeBlocks.length === 0 ? (
                 <EmptyState
-                  title="No time blocks scheduled"
-                  description="Add a block manually or click Suggest Schedule to allocate your open tasks."
+                  title={t('No time blocks scheduled', 'لا توجد كتل وقت مجدولة')}
+                  description={t(
+                    'Add a block manually or click Suggest Schedule to allocate your open tasks.',
+                    'أضف كتلة يدوياً أو اضغط «اقتراح جدول» لتوزيع مهامك المفتوحة.',
+                  )}
                 />
               ) : (
                 planner.timeBlocks.map((block) => (
                   <div
                     key={block.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm"
+                    className="hayat-hover-row flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm"
                   >
                     <div>
                       <p className="font-medium">{block.title}</p>
                       <p className="text-xs text-muted-foreground">
-                        {block.startAt} – {block.endAt.slice(11)} ({block.durationMinutes}m)
-                        {block.taskTitle ? ` · Task: ${block.taskTitle}` : ''}
+                        {block.startAt} – {block.endAt.slice(11)} ({block.durationMinutes}
+                        {t('m', 'د')})
+                        {block.taskTitle ? ` · ${t('Task:', 'المهمة:')} ${block.taskTitle}` : ''}
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
                       <Badge variant={block.status === 'completed' ? 'success' : 'default'}>
-                        {block.status}
+                        {labelValue(language, block.status)}
                       </Badge>
                       {block.status !== 'completed' ? (
                         <Button
                           size="sm"
                           variant="outline"
+                          sound="complete"
                           onClick={() =>
                             void updateTimeBlock({ id: block.id, status: 'completed' })
                           }
                         >
-                          Done
+                          {t('Done', 'إتمام')}
                         </Button>
                       ) : null}
                       <Button
@@ -470,9 +520,12 @@ export function PlannerView(): React.JSX.Element {
 
           <Card>
             <CardHeader>
-              <CardTitle>Weekly Availability Rules</CardTitle>
+              <CardTitle>{t('Weekly Availability Rules', 'قواعد التوافر الأسبوعي')}</CardTitle>
               <CardDescription>
-                Toggle working days and default scheduling windows per weekday.
+                {t(
+                  'Toggle working days and default scheduling windows per weekday.',
+                  'فعّل أو عطّل أيام العمل وساعات التوافر لكل يوم في الأسبوع.',
+                )}
               </CardDescription>
             </CardHeader>
             <CardContent className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -494,10 +547,10 @@ export function PlannerView(): React.JSX.Element {
                         })
                       }
                     />
-                    {WEEKDAY_NAMES[rule.weekday]}
+                    {weekdayNames[rule.weekday]}
                   </label>
                   <span className="text-muted-foreground">
-                    {rule.available ? `${rule.startTime} – ${rule.endTime}` : 'Off'}
+                    {rule.available ? `${rule.startTime} – ${rule.endTime}` : t('Off', 'إجازة')}
                   </span>
                 </div>
               ))}

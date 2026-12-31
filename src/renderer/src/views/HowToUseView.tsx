@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Language } from '@shared/ipc/contracts';
+import heroWorkspaceImg from '@/assets/hero-workspace.jpg';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -385,13 +386,13 @@ export function HowToUseView(): React.JSX.Element {
   });
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="space-y-8">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-5">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
+          <h1 className="text-3xl font-semibold tracking-tight">
             {isAr ? 'إزاي تستخدم التطبيق كاملاً' : 'How to Use HAYAT (Complete Guide)'}
           </h1>
-          <p className="text-sm text-muted-foreground">
+          <p className="mt-1 text-sm text-muted-foreground">
             {isAr
               ? 'شرح تفصيلي لكل قسم في نظام HAYAT وخطوات العمل اليومية والأسبوعية من الالتقاط حتى المراجعة.'
               : 'Complete step-by-step guide covering every module, daily/weekly workflow, privacy rule, and shortcut in HAYAT.'}
@@ -408,12 +409,17 @@ export function HowToUseView(): React.JSX.Element {
         </div>
       </div>
 
-      <Alert>
+      <Alert className="flex flex-col items-start gap-4 border-rose/50 bg-surface-subtle sm:flex-row sm:items-center">
+        <img
+          src={heroWorkspaceImg}
+          alt=""
+          className="h-20 w-28 shrink-0 rounded-lg border border-border object-cover"
+        />
         <div className="space-y-1 text-xs">
           <p className="font-semibold">
             {isAr ? 'مسار التشغيل الموصى به (حلقة HAYAT الكاملة):' : 'Recommended HAYAT Loop:'}
           </p>
-          <p>
+          <p className="text-muted-foreground">
             {isAr
               ? 'الالتقاط (Quick Capture) → التنظيم (Tasks & Goals) → الجدولة (Planner) → التنفيذ (Focus & Habits) → الوعي الرقمي (Digital Wellbeing) → التدوين والمراجعة (Journal & Analytics) → المساعدة الذكية (AI & MCP).'
               : 'Capture (Quick Inbox) → Organize (Life Areas, Goals & Projects) → Plan (Weekly Availability & Time Blocks) → Execute (Focus Timer & Habits) → Protect Attention (Digital Wellbeing) → Reflect & Adapt (Journal, Reviews & Analytics).'}
@@ -423,7 +429,7 @@ export function HowToUseView(): React.JSX.Element {
 
       <div className="grid gap-5 lg:grid-cols-2">
         {filtered.map((section) => (
-          <Card key={section.id} className="flex flex-col justify-between">
+          <Card key={section.id} className="hayat-hover-row flex flex-col justify-between">
             <CardHeader>
               <div className="flex items-start justify-between gap-2">
                 <div className="space-y-1">

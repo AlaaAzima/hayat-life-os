@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AlertCircle, Pause, Play, Square, Timer } from 'lucide-react';
+import calmFocusImg from '@/assets/calm-focus.jpg';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -7,6 +8,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { useHayatStore } from '@/hooks/useHayatStore';
+import { labelValue, tr } from '@/lib/i18n';
 
 function formatSeconds(totalSeconds: number): string {
   const safe = Math.max(0, Math.floor(totalSeconds));
@@ -19,6 +21,7 @@ export function FocusView(): React.JSX.Element {
   const {
     focus,
     allTasks,
+    language,
     busy,
     startFocusSession,
     pauseFocusSession,
@@ -26,6 +29,8 @@ export function FocusView(): React.JSX.Element {
     stopFocusSession,
     logFocusInterruption,
   } = useHayatStore();
+
+  const t = (en: string, ar: string): string => tr(language, en, ar);
 
   const openTasks = allTasks.filter(
     (task) => task.status !== 'completed' && task.status !== 'cancelled',
@@ -95,45 +100,70 @@ export function FocusView(): React.JSX.Element {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="flex flex-col gap-8">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-5">
         <div>
-          <h1 className="text-3xl font-semibold tracking-tight">Focus & Execution</h1>
-          <p className="text-sm text-muted-foreground">
-            Run intentional focus sessions linked to tasks, record distractions, and track actual
-            duration.
+          <h1 className="text-3xl font-semibold tracking-tight">
+            {t('Focus & Execution', 'التركيز والتنفيذ')}
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {t(
+              'Run intentional focus sessions linked to tasks, record distractions, and track actual duration.',
+              'شغّل جلسات تركيز مرتبطة بالمهام، وسجّل المقاطعات، واحسب الوقت الفعلي بدقة.',
+            )}
           </p>
         </div>
         <div className="flex gap-2">
-          <Badge variant="primary">Today: {focus?.todayMinutes ?? 0}m</Badge>
-          <Badge variant="outline">Sessions: {focus?.todaySessionCount ?? 0}</Badge>
-          <Badge variant="outline">Interruptions: {focus?.todayInterruptionCount ?? 0}</Badge>
+          <Badge variant="primary">
+            {t('Today', 'اليوم')}: {focus?.todayMinutes ?? 0}
+            {t('m', 'د')}
+          </Badge>
+          <Badge variant="outline">
+            {t('Sessions', 'الجلسات')}: {focus?.todaySessionCount ?? 0}
+          </Badge>
+          <Badge variant="outline">
+            {t('Interruptions', 'المقاطعات')}: {focus?.todayInterruptionCount ?? 0}
+          </Badge>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
         <Card className="lg:col-span-1">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Timer className="h-4 w-4 text-primary" />
-              {current ? 'Active Session' : 'Start Focus Session'}
+              {current
+                ? t('Active Session', 'الجلسة النشطة')
+                : t('Start Focus Session', 'بدء جلسة تركيز')}
             </CardTitle>
             <CardDescription>
               {current
-                ? `Target ${current.targetMinutes}m · Status: ${current.status}`
-                : 'Select a task (optional) and session duration.'}
+                ? `${t('Target', 'الهدف')} ${current.targetMinutes}${t('m', 'د')} · ${t('Status', 'الحالة')}: ${labelValue(language, current.status)}`
+                : t(
+                    'Select a task (optional) and session duration.',
+                    'اختر مهمة (اختياري) وحدد مدة الجلسة.',
+                  )}
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
+            <div className="overflow-hidden rounded-lg border border-border bg-surface-subtle">
+              <img
+                src={calmFocusImg}
+                alt={t('Calm botanical vase and sand hourglass', 'مزهرية هادئة وساعة رملية')}
+                className="h-32 w-full object-cover"
+              />
+            </div>
             {current ? (
               <>
-                <div className="flex flex-col items-center justify-center rounded-xl border bg-background/50 p-6">
-                  <span className="text-4xl font-semibold tracking-tight">
+                <div className="flex flex-col items-center justify-center rounded-xl border border-border bg-surface-subtle p-6">
+                  <span className="text-4xl font-semibold tracking-tight text-foreground">
                     {formatSeconds(elapsedSeconds)}
                   </span>
                   <span className="mt-2 text-sm font-medium">{current.title}</span>
                   {current.taskTitle ? (
-                    <span className="text-xs text-muted-foreground">Task: {current.taskTitle}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {t('Task', 'المهمة')}: {current.taskTitle}
+                    </span>
                   ) : null}
                 </div>
 
@@ -145,22 +175,23 @@ export function FocusView(): React.JSX.Element {
                       onClick={() => void pauseFocusSession(current.id)}
                     >
                       <Pause className="h-4 w-4" />
-                      Pause
+                      {t('Pause', 'إيقاف مؤقت')}
                     </Button>
                   ) : (
                     <Button disabled={busy} onClick={() => void resumeFocusSession(current.id)}>
                       <Play className="h-4 w-4" />
-                      Resume
+                      {t('Resume', 'استئناف')}
                     </Button>
                   )}
                   <Button
                     disabled={busy}
+                    sound="complete"
                     onClick={() =>
                       void stopFocusSession({ sessionId: current.id, outcome: 'completed' })
                     }
                   >
                     <Square className="h-4 w-4" />
-                    Complete
+                    {t('Complete', 'إنهاء وحفظ')}
                   </Button>
                   <Button
                     variant="destructive"
@@ -169,7 +200,7 @@ export function FocusView(): React.JSX.Element {
                       void stopFocusSession({ sessionId: current.id, outcome: 'interrupted' })
                     }
                   >
-                    Stop Early
+                    {t('Stop Early', 'إيقاف مبكر')}
                   </Button>
                 </div>
 
@@ -178,7 +209,7 @@ export function FocusView(): React.JSX.Element {
                   className="flex flex-col gap-2 border-t pt-3"
                 >
                   <p className="text-xs font-medium text-muted-foreground">
-                    Log interruption or distraction
+                    {t('Log interruption or distraction', 'تسجيل مقاطعة أو مشتّت')}
                   </p>
                   <Select
                     aria-label="Interruption kind"
@@ -187,12 +218,12 @@ export function FocusView(): React.JSX.Element {
                       setInterruptionKind(e.target.value as 'interruption' | 'distraction')
                     }
                   >
-                    <option value="distraction">Distraction</option>
-                    <option value="interruption">Interruption</option>
+                    <option value="distraction">{t('Distraction', 'مشتّت')}</option>
+                    <option value="interruption">{t('Interruption', 'مقاطعة')}</option>
                   </Select>
                   <Input
                     aria-label="Interruption reason"
-                    placeholder="What broke your focus?"
+                    placeholder={t('What broke your focus?', 'ما الذي شتّت تركيزك؟')}
                     value={interruptionReason}
                     onChange={(e) => setInterruptionReason(e.target.value)}
                     required
@@ -204,7 +235,7 @@ export function FocusView(): React.JSX.Element {
                     disabled={busy || !interruptionReason.trim()}
                   >
                     <AlertCircle className="h-3.5 w-3.5" />
-                    Log interruption
+                    {t('Log interruption', 'تسجيل المقاطعة')}
                   </Button>
                 </form>
               </>
@@ -212,14 +243,14 @@ export function FocusView(): React.JSX.Element {
               <form onSubmit={(e) => void handleStart(e)} className="flex flex-col gap-3">
                 <div className="flex flex-col gap-1">
                   <label htmlFor="focus-task" className="text-xs font-medium">
-                    Link Task (optional)
+                    {t('Link Task (optional)', 'ربط مهمة (اختياري)')}
                   </label>
                   <Select
                     id="focus-task"
                     value={selectedTaskId}
                     onChange={(e) => setSelectedTaskId(e.target.value)}
                   >
-                    <option value="">Unlinked focus session</option>
+                    <option value="">{t('Unlinked focus session', 'جلسة تركيز عامة')}</option>
                     {openTasks.map((task) => (
                       <option key={task.id} value={task.id}>
                         {task.title}
@@ -229,18 +260,18 @@ export function FocusView(): React.JSX.Element {
                 </div>
                 <div className="flex flex-col gap-1">
                   <label htmlFor="focus-title" className="text-xs font-medium">
-                    Session Label
+                    {t('Session Label', 'عنوان الجلسة')}
                   </label>
                   <Input
                     id="focus-title"
-                    placeholder="Optional custom label"
+                    placeholder={t('Optional custom label', 'اسم مخصص اختياري')}
                     value={sessionTitle}
                     onChange={(e) => setSessionTitle(e.target.value)}
                   />
                 </div>
                 <div className="flex flex-col gap-1">
                   <label htmlFor="focus-duration" className="text-xs font-medium">
-                    Target Minutes
+                    {t('Target Minutes', 'المدة المستهدفة (دقائق)')}
                   </label>
                   <Input
                     id="focus-duration"
@@ -253,7 +284,7 @@ export function FocusView(): React.JSX.Element {
                 </div>
                 <Button type="submit" disabled={busy}>
                   <Play className="h-4 w-4" />
-                  Start focus session
+                  {t('Start focus session', 'بدء جلسة التركيز')}
                 </Button>
               </form>
             )}
@@ -261,31 +292,39 @@ export function FocusView(): React.JSX.Element {
         </Card>
 
         <div className="flex flex-col gap-4 lg:col-span-2">
-          <h2 className="text-lg font-semibold">Session History ({focus?.sessions.length ?? 0})</h2>
+          <h2 className="border-b border-border pb-2 text-base font-semibold">
+            {t('Session History', 'سجل الجلسات')} ({focus?.sessions.length ?? 0})
+          </h2>
           {!focus || focus.sessions.length === 0 ? (
             <EmptyState
-              title="No focus sessions recorded yet"
-              description="Start a focus timer on the left to record execution time and interruptions."
+              title={t('No focus sessions recorded yet', 'لم تُسجّل جلسات تركيز بعد')}
+              description={t(
+                'Start a focus timer on the left to record execution time and interruptions.',
+                'ابدأ مؤقت التركيز لتسجيل وقت العمل الفعلي والمقاطعات.',
+              )}
+              illustrationSrc={calmFocusImg}
             />
           ) : (
             focus.sessions.map((session) => (
-              <Card key={session.id}>
+              <Card key={session.id} className="hayat-hover-row">
                 <CardHeader className="pb-2">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
                       <CardTitle>{session.title}</CardTitle>
                       <CardDescription>
-                        Started {session.startedAt.slice(0, 16).replace('T', ' ')} · Target{' '}
-                        {session.targetMinutes}m · Actual {session.durationMinutes}m
+                        {t('Started', 'بدأت')} {session.startedAt.slice(0, 16).replace('T', ' ')} ·{' '}
+                        {t('Target', 'المستهدف')} {session.targetMinutes}
+                        {t('m', 'د')} · {t('Actual', 'الفعلي')} {session.durationMinutes}
+                        {t('m', 'د')}
                       </CardDescription>
                     </div>
                     <div className="flex gap-1.5">
                       <Badge variant={session.status === 'completed' ? 'success' : 'default'}>
-                        {session.status}
+                        {labelValue(language, session.status)}
                       </Badge>
                       {session.interruptions.length > 0 ? (
                         <Badge variant="warning">
-                          {session.interruptions.length} interruption(s)
+                          {session.interruptions.length} {t('interruption(s)', 'مقاطعة')}
                         </Badge>
                       ) : null}
                     </div>
@@ -295,14 +334,15 @@ export function FocusView(): React.JSX.Element {
                   <CardContent className="flex flex-col gap-2 text-xs text-muted-foreground">
                     {session.taskTitle ? (
                       <span>
-                        Task: <strong>{session.taskTitle}</strong> (Est{' '}
-                        {session.taskEstimatedMinutes ?? '—'}m · Actual{' '}
-                        {session.taskActualMinutes ?? 0}m)
+                        {t('Task', 'المهمة')}: <strong>{session.taskTitle}</strong> (
+                        {t('Est', 'المقدّر')} {session.taskEstimatedMinutes ?? '—'}
+                        {t('m', 'د')} · {t('Actual', 'الفعلي')} {session.taskActualMinutes ?? 0}
+                        {t('m', 'د')})
                       </span>
                     ) : null}
                     {session.interruptions.map((item) => (
                       <div key={item.id} className="rounded border px-2 py-1">
-                        [{item.kind}] {item.reason}
+                        [{labelValue(language, item.kind)}] {item.reason}
                       </div>
                     ))}
                   </CardContent>

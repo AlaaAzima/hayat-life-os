@@ -18,14 +18,15 @@ const THEMES = ['light', 'dark', 'system'] as const;
 
 export function SettingsView(): React.JSX.Element {
   const {
-    status,
     theme,
     language,
+    soundEnabled,
     loading,
     busy,
     lastBackup,
     setTheme,
     setLanguage,
+    setSoundEnabled,
     createBackup,
     restoreBackup,
   } = useHayatStore();
@@ -36,52 +37,13 @@ export function SettingsView(): React.JSX.Element {
   const s = SETTINGS_STRINGS[language];
 
   return (
-    <div className="flex flex-col gap-6">
-      <div>
+    <div className="flex flex-col gap-8">
+      <div className="border-b border-border pb-5">
         <h1 className="text-3xl font-semibold tracking-tight">{s.title}</h1>
-        <p className="text-sm text-muted-foreground">{s.subtitle}</p>
+        <p className="mt-1 text-sm text-muted-foreground">{s.subtitle}</p>
       </div>
 
-      {status ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{s.systemStatusTitle}</CardTitle>
-            <CardDescription>{s.systemStatusDesc}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
-              <div>
-                <dt className="text-muted-foreground">{s.applicationLabel}</dt>
-                <dd className="font-medium">HAYAT {status.appVersion}</dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground">{s.runtimeLabel}</dt>
-                <dd className="font-medium">
-                  Electron {status.electronVersion} / Node {status.nodeVersion}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground">{s.integrityLabel}</dt>
-                <dd className="font-medium">{status.integrityMessage}</dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground">{s.migrationsLabel}</dt>
-                <dd className="font-medium">{status.appliedMigrations}</dd>
-              </div>
-              <div className="sm:col-span-2">
-                <dt className="text-muted-foreground">{s.dbPathLabel}</dt>
-                <dd className="break-all font-mono text-xs">{status.databasePath}</dd>
-              </div>
-              <div className="sm:col-span-2">
-                <dt className="text-muted-foreground">{s.dbSizeLabel}</dt>
-                <dd className="font-medium">{status.databaseSizeBytes} bytes</dd>
-              </div>
-            </dl>
-          </CardContent>
-        </Card>
-      ) : null}
-
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className="grid gap-6 md:grid-cols-3">
         <Card>
           <CardHeader>
             <CardTitle>{s.appearanceTitle}</CardTitle>
@@ -95,7 +57,7 @@ export function SettingsView(): React.JSX.Element {
                 disabled={busy || loading}
                 onClick={() => void setTheme(option)}
               >
-                {option}
+                {s.themeLabels[option]}
               </Button>
             ))}
           </CardContent>
@@ -123,6 +85,29 @@ export function SettingsView(): React.JSX.Element {
             </Button>
           </CardContent>
         </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>{s.soundTitle}</CardTitle>
+            <CardDescription>{s.soundDesc}</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-wrap gap-2">
+            <Button
+              variant={soundEnabled ? 'default' : 'outline'}
+              disabled={busy || loading}
+              onClick={() => void setSoundEnabled(true)}
+            >
+              {s.soundOnBtn}
+            </Button>
+            <Button
+              variant={!soundEnabled ? 'default' : 'outline'}
+              disabled={busy || loading}
+              onClick={() => void setSoundEnabled(false)}
+            >
+              {s.soundOffBtn}
+            </Button>
+          </CardContent>
+        </Card>
       </div>
 
       <Card>
@@ -134,7 +119,7 @@ export function SettingsView(): React.JSX.Element {
           <div className="flex flex-col gap-2 sm:flex-row">
             <Input
               aria-label="Backup destination path"
-              placeholder="Absolute path to new .db backup"
+              placeholder={s.backupPlaceholder}
               value={backupPath}
               onChange={(event) => setBackupPath(event.target.value)}
             />
@@ -154,7 +139,7 @@ export function SettingsView(): React.JSX.Element {
           <div className="flex flex-col gap-2 sm:flex-row">
             <Input
               aria-label="Backup file path to restore"
-              placeholder="Absolute path to existing .db backup"
+              placeholder={s.restorePlaceholder}
               value={restorePath}
               onChange={(event) => setRestorePath(event.target.value)}
             />

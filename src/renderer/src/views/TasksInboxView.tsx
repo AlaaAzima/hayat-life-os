@@ -26,13 +26,18 @@ import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { useHayatStore } from '@/hooks/useHayatStore';
+import { labelValue, tr } from '@/lib/i18n';
 
-const VIEW_TABS: ReadonlyArray<{ readonly id: TaskViewFilter; readonly label: string }> = [
-  { id: 'inbox', label: 'Smart Inbox' },
-  { id: 'all', label: 'All Tasks' },
-  { id: 'upcoming', label: 'Upcoming' },
-  { id: 'overdue', label: 'Overdue' },
-  { id: 'completed', label: 'Completed' },
+const VIEW_TABS: ReadonlyArray<{
+  readonly id: TaskViewFilter;
+  readonly en: string;
+  readonly ar: string;
+}> = [
+  { id: 'inbox', en: 'Smart Inbox', ar: 'صندوق الوارد الذكي' },
+  { id: 'all', en: 'All Tasks', ar: 'كل المهام' },
+  { id: 'upcoming', en: 'Upcoming', ar: 'القادمة' },
+  { id: 'overdue', en: 'Overdue', ar: 'المتأخرة' },
+  { id: 'completed', en: 'Completed', ar: 'المكتملة' },
 ];
 
 export function TasksInboxView(): React.JSX.Element {
@@ -42,6 +47,7 @@ export function TasksInboxView(): React.JSX.Element {
     projects,
     taskView,
     taskSearch,
+    language,
     busy,
     setTaskView,
     setTaskSearch,
@@ -52,6 +58,8 @@ export function TasksInboxView(): React.JSX.Element {
     removeTaskDependency,
     deleteTask,
   } = useHayatStore();
+
+  const t = (en: string, ar: string): string => tr(language, en, ar);
 
   const activeAreas = lifeAreas.filter((area) => area.status === 'active');
   const activeProjects = projects.filter((project) => project.status !== 'archived');
@@ -131,17 +139,21 @@ export function TasksInboxView(): React.JSX.Element {
     setEditDueDate(task.dueDate ?? '');
     setEditEstimated(task.estimatedMinutes !== null ? String(task.estimatedMinutes) : '');
     setEditActual(String(task.actualMinutes));
-    setEditTags(task.tags.map((t) => t.name).join(', '));
+    setEditTags(task.tags.map((tag) => tag.name).join(', '));
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="flex flex-col gap-8">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-5">
         <div>
-          <h1 className="text-3xl font-semibold tracking-tight">Tasks & Smart Inbox</h1>
-          <p className="text-sm text-muted-foreground">
-            Capture uncategorized items quickly, organize into life areas and projects, and track
-            dependencies.
+          <h1 className="text-3xl font-semibold tracking-tight">
+            {t('Tasks & Smart Inbox', 'المهام وصندوق الوارد الذكي')}
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {t(
+              'Capture uncategorized items quickly, organize into life areas and projects, and track dependencies.',
+              'التقط المهام سريعاً، ثم نظّمها داخل مجالات الحياة والمشاريع وتابع التبعيات وسجل التأجيلات.',
+            )}
           </p>
         </div>
         <div className="flex flex-wrap gap-1.5">
@@ -152,7 +164,7 @@ export function TasksInboxView(): React.JSX.Element {
               variant={taskView === tab.id ? 'default' : 'outline'}
               onClick={() => setTaskView(tab.id)}
             >
-              {tab.label}
+              {t(tab.en, tab.ar)}
             </Button>
           ))}
         </div>
@@ -161,20 +173,23 @@ export function TasksInboxView(): React.JSX.Element {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-1">
           <CardHeader>
-            <CardTitle>Create Task</CardTitle>
+            <CardTitle>{t('Create Task', 'إضافة مهمة')}</CardTitle>
             <CardDescription>
-              Leave area/project blank to drop into Smart Inbox, or organize immediately.
+              {t(
+                'Leave area/project blank to drop into Smart Inbox, or organize immediately.',
+                'اترك المجال والمشروع فارغين للإضافة في صندوق الوارد أو نظّم المهمة مباشرة.',
+              )}
             </CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={(e) => void handleCreateTask(e)} className="flex flex-col gap-3">
               <div className="flex flex-col gap-1">
                 <label htmlFor="task-title" className="text-xs font-medium">
-                  Title
+                  {t('Title', 'العنوان')}
                 </label>
                 <Input
                   id="task-title"
-                  placeholder="What needs to be done?"
+                  placeholder={t('What needs to be done?', 'ما الذي يجب إنجازه؟')}
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   required
@@ -183,45 +198,47 @@ export function TasksInboxView(): React.JSX.Element {
               <div className="grid grid-cols-2 gap-2">
                 <div className="flex flex-col gap-1">
                   <label htmlFor="task-status" className="text-xs font-medium">
-                    Destination
+                    {t('Destination', 'الوجهة')}
                   </label>
                   <Select
                     id="task-status"
                     value={status}
                     onChange={(e) => setStatus(e.target.value as TaskStatus)}
                   >
-                    <option value="inbox">Smart Inbox</option>
-                    <option value="pending">Organized (Pending)</option>
-                    <option value="in_progress">In Progress</option>
+                    <option value="inbox">{t('Smart Inbox', 'صندوق الوارد الذكي')}</option>
+                    <option value="pending">
+                      {t('Organized (Pending)', 'مُنظّمة (قيد الانتظار)')}
+                    </option>
+                    <option value="in_progress">{t('In Progress', 'قيد التنفيذ')}</option>
                   </Select>
                 </div>
                 <div className="flex flex-col gap-1">
                   <label htmlFor="task-priority" className="text-xs font-medium">
-                    Priority
+                    {t('Priority', 'الأولوية')}
                   </label>
                   <Select
                     id="task-priority"
                     value={priority}
                     onChange={(e) => setPriority(e.target.value as TaskPriority)}
                   >
-                    <option value="low">Low</option>
-                    <option value="medium">Medium</option>
-                    <option value="high">High</option>
-                    <option value="urgent">Urgent</option>
+                    <option value="low">{t('Low', 'منخفضة')}</option>
+                    <option value="medium">{t('Medium', 'متوسطة')}</option>
+                    <option value="high">{t('High', 'عالية')}</option>
+                    <option value="urgent">{t('Urgent', 'عاجلة')}</option>
                   </Select>
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div className="flex flex-col gap-1">
                   <label htmlFor="task-area" className="text-xs font-medium">
-                    Life Area
+                    {t('Life Area', 'مجال الحياة')}
                   </label>
                   <Select
                     id="task-area"
                     value={lifeAreaId}
                     onChange={(e) => setLifeAreaId(e.target.value)}
                   >
-                    <option value="">Unassigned</option>
+                    <option value="">{t('Unassigned', 'غير محدد')}</option>
                     {activeAreas.map((area) => (
                       <option key={area.id} value={area.id}>
                         {area.name}
@@ -231,14 +248,14 @@ export function TasksInboxView(): React.JSX.Element {
                 </div>
                 <div className="flex flex-col gap-1">
                   <label htmlFor="task-project" className="text-xs font-medium">
-                    Project
+                    {t('Project', 'المشروع')}
                   </label>
                   <Select
                     id="task-project"
                     value={projectId}
                     onChange={(e) => setProjectId(e.target.value)}
                   >
-                    <option value="">Unassigned</option>
+                    <option value="">{t('Unassigned', 'غير محدد')}</option>
                     {activeProjects.map((project) => (
                       <option key={project.id} value={project.id}>
                         {project.title}
@@ -250,7 +267,7 @@ export function TasksInboxView(): React.JSX.Element {
               <div className="grid grid-cols-2 gap-2">
                 <div className="flex flex-col gap-1">
                   <label htmlFor="task-due" className="text-xs font-medium">
-                    Due Date
+                    {t('Due Date', 'تاريخ الاستحقاق')}
                   </label>
                   <Input
                     id="task-due"
@@ -261,14 +278,14 @@ export function TasksInboxView(): React.JSX.Element {
                 </div>
                 <div className="flex flex-col gap-1">
                   <label htmlFor="task-est" className="text-xs font-medium">
-                    Est. Minutes
+                    {t('Est. Minutes', 'المدة المقدّرة (د)')}
                   </label>
                   <Input
                     id="task-est"
                     type="number"
                     min="1"
                     max="1440"
-                    placeholder="e.g. 45"
+                    placeholder={t('e.g. 45', 'مثال: 45')}
                     value={estimatedMinutes}
                     onChange={(e) => setEstimatedMinutes(e.target.value)}
                   />
@@ -276,29 +293,29 @@ export function TasksInboxView(): React.JSX.Element {
               </div>
               <div className="flex flex-col gap-1">
                 <label htmlFor="task-tags" className="text-xs font-medium">
-                  Tags (comma-separated)
+                  {t('Tags (comma-separated)', 'الوسوم (مفصولة بفاصلة)')}
                 </label>
                 <Input
                   id="task-tags"
-                  placeholder="deep-work, study"
+                  placeholder={t('deep-work, study', 'تركيز, دراسة')}
                   value={tagsInput}
                   onChange={(e) => setTagsInput(e.target.value)}
                 />
               </div>
               <div className="flex flex-col gap-1">
                 <label htmlFor="task-desc" className="text-xs font-medium">
-                  Notes
+                  {t('Notes', 'ملاحظات')}
                 </label>
                 <Textarea
                   id="task-desc"
-                  placeholder="Context or checklist..."
+                  placeholder={t('Context or checklist...', 'تفاصيل أو خطوات مساعدة...')}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                 />
               </div>
               <Button type="submit" disabled={busy || !title.trim()}>
                 <Plus className="h-4 w-4" />
-                Add task
+                {t('Add task', 'إضافة المهمة')}
               </Button>
             </form>
           </CardContent>
@@ -308,7 +325,7 @@ export function TasksInboxView(): React.JSX.Element {
           <div className="flex flex-wrap items-center gap-2">
             <Input
               aria-label="Filter tasks by keyword"
-              placeholder="Filter by title or notes..."
+              placeholder={t('Filter by title or notes...', 'تصفية بالعنوان أو الملاحظات...')}
               value={taskSearch}
               onChange={(e) => setTaskSearch(e.target.value)}
               className="max-w-xs"
@@ -319,18 +336,21 @@ export function TasksInboxView(): React.JSX.Element {
               onChange={(e) => setPriorityFilter(e.target.value)}
               className="max-w-[160px]"
             >
-              <option value="">All priorities</option>
-              <option value="urgent">Urgent</option>
-              <option value="high">High</option>
-              <option value="medium">Medium</option>
-              <option value="low">Low</option>
+              <option value="">{t('All priorities', 'كل الأولويات')}</option>
+              <option value="urgent">{t('Urgent', 'عاجلة')}</option>
+              <option value="high">{t('High', 'عالية')}</option>
+              <option value="medium">{t('Medium', 'متوسطة')}</option>
+              <option value="low">{t('Low', 'منخفضة')}</option>
             </Select>
           </div>
 
           {visibleTasks.length === 0 ? (
             <EmptyState
-              title="No tasks in this view"
-              description="Capture a task from the form or header quick-capture bar, or switch views above."
+              title={t('No tasks in this view', 'لا توجد مهام في هذا العرض')}
+              description={t(
+                'Capture a task from the form or header quick-capture bar, or switch views above.',
+                'أضف مهمة من النموذج أو شريط الالتقاط السريع بالأعلى أو بدّل الفلتر.',
+              )}
             />
           ) : (
             visibleTasks.map((task) => {
@@ -343,7 +363,7 @@ export function TasksInboxView(): React.JSX.Element {
               const showHistory = expandedHistoryId === task.id;
 
               return (
-                <Card key={task.id}>
+                <Card key={task.id} className="hayat-hover-row">
                   <CardHeader className="pb-2">
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
@@ -366,12 +386,14 @@ export function TasksInboxView(): React.JSX.Element {
                               : 'outline'
                           }
                         >
-                          {task.priority}
+                          {labelValue(language, task.priority)}
                         </Badge>
                         <Badge variant={task.status === 'completed' ? 'success' : 'default'}>
-                          {task.status}
+                          {labelValue(language, task.status)}
                         </Badge>
-                        {task.isOverdue ? <Badge variant="destructive">Overdue</Badge> : null}
+                        {task.isOverdue ? (
+                          <Badge variant="destructive">{t('Overdue', 'متأخرة')}</Badge>
+                        ) : null}
                         {task.lifeAreaName ? (
                           <Badge variant="primary">{task.lifeAreaName}</Badge>
                         ) : null}
@@ -383,14 +405,22 @@ export function TasksInboxView(): React.JSX.Element {
                   </CardHeader>
                   <CardContent className="flex flex-col gap-3">
                     <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-                      {task.dueDate ? <span>Due: {task.dueDate}</span> : null}
+                      {task.dueDate ? (
+                        <span>
+                          {t('Due:', 'الاستحقاق:')} {task.dueDate}
+                        </span>
+                      ) : null}
                       {task.originalDueDate && task.originalDueDate !== task.dueDate ? (
-                        <span>Original due: {task.originalDueDate}</span>
+                        <span>
+                          {t('Original due:', 'الأصلي:')} {task.originalDueDate}
+                        </span>
                       ) : null}
                       {task.estimatedMinutes !== null ? (
                         <span className="flex items-center gap-1">
                           <Clock className="h-3.5 w-3.5" />
-                          Est {task.estimatedMinutes}m · Actual {task.actualMinutes}m
+                          {t('Est', 'المقدّر')} {task.estimatedMinutes}
+                          {t('m', 'د')} · {t('Actual', 'الفعلي')} {task.actualMinutes}
+                          {t('m', 'د')}
                         </span>
                       ) : null}
                       {task.tags.map((tag) => (
@@ -404,14 +434,14 @@ export function TasksInboxView(): React.JSX.Element {
                       <div className="flex flex-wrap items-center gap-2 text-xs">
                         <span className="flex items-center gap-1 text-muted-foreground">
                           <Link2 className="h-3.5 w-3.5" />
-                          Depends on:
+                          {t('Depends on:', 'تعتمد على:')}
                         </span>
                         {task.dependsOn.map((dep) => (
                           <span
                             key={dep.id}
                             className="inline-flex items-center gap-1 rounded-md border px-2 py-0.5"
                           >
-                            {dep.title} ({dep.status})
+                            {dep.title} ({labelValue(language, dep.status)})
                             <button
                               type="button"
                               aria-label={`Remove dependency ${dep.title}`}
@@ -421,7 +451,7 @@ export function TasksInboxView(): React.JSX.Element {
                                   dependsOnTaskId: dep.id,
                                 })
                               }
-                              className="ml-1 text-muted-foreground hover:text-destructive"
+                              className="ms-1 text-muted-foreground hover:text-destructive"
                             >
                               ×
                             </button>
@@ -440,7 +470,9 @@ export function TasksInboxView(): React.JSX.Element {
                           }
                           className="max-w-xs text-xs"
                         >
-                          <option value="">Link prerequisite task...</option>
+                          <option value="">
+                            {t('Link prerequisite task...', 'ربط مهمة سابقة مطلوبة...')}
+                          </option>
                           {otherTasks.map((candidate) => (
                             <option key={candidate.id} value={candidate.id}>
                               {candidate.title}
@@ -464,18 +496,18 @@ export function TasksInboxView(): React.JSX.Element {
                             }
                           }}
                         >
-                          Add dependency
+                          {t('Add dependency', 'ربط اعتمادية')}
                         </Button>
                       </div>
                     ) : null}
 
                     {showHistory && task.history.length > 0 ? (
-                      <div className="space-y-1 rounded-lg border bg-background/40 p-2.5 text-xs">
+                      <div className="space-y-1 rounded-lg border bg-surface-subtle/80 p-2.5 text-xs">
                         {task.history.map((entry) => (
                           <div key={entry.id} className="flex flex-wrap justify-between gap-2">
                             <span>
-                              {entry.oldStatus ? `${entry.oldStatus} → ` : ''}
-                              <strong>{entry.newStatus}</strong>
+                              {entry.oldStatus ? `${labelValue(language, entry.oldStatus)} → ` : ''}
+                              <strong>{labelValue(language, entry.newStatus)}</strong>
                               {entry.reason ? ` (${entry.reason})` : ''}
                             </span>
                             <span className="text-muted-foreground">
@@ -493,16 +525,17 @@ export function TasksInboxView(): React.JSX.Element {
                           variant="outline"
                           onClick={() => void updateTask({ id: task.id, status: 'pending' })}
                         >
-                          Organize
+                          {t('Organize', 'تنظيم')}
                         </Button>
                       ) : null}
                       {task.status !== 'completed' ? (
                         <Button
                           size="sm"
+                          sound="complete"
                           onClick={() => void updateTask({ id: task.id, status: 'completed' })}
                         >
                           <CheckCircle2 className="h-3.5 w-3.5" />
-                          Complete
+                          {t('Complete', 'إتمام')}
                         </Button>
                       ) : (
                         <Button
@@ -511,7 +544,7 @@ export function TasksInboxView(): React.JSX.Element {
                           onClick={() => void updateTask({ id: task.id, status: 'pending' })}
                         >
                           <RotateCcw className="h-3.5 w-3.5" />
-                          Reopen
+                          {t('Reopen', 'إعادة فتح')}
                         </Button>
                       )}
                       {task.status !== 'completed' && task.status !== 'cancelled' ? (
@@ -525,7 +558,7 @@ export function TasksInboxView(): React.JSX.Element {
                           }}
                         >
                           <CalendarClock className="h-3.5 w-3.5" />
-                          Postpone
+                          {t('Postpone', 'تأجيل')}
                         </Button>
                       ) : null}
                       <Button
@@ -534,10 +567,10 @@ export function TasksInboxView(): React.JSX.Element {
                         onClick={() => setExpandedHistoryId(showHistory ? null : task.id)}
                       >
                         <History className="h-3.5 w-3.5" />
-                        History ({task.history.length})
+                        {t('History', 'السجل')} ({task.history.length})
                       </Button>
                       <Button size="sm" variant="outline" onClick={() => openEditTask(task)}>
-                        Edit
+                        {t('Edit', 'تعديل')}
                       </Button>
                       <Button size="sm" variant="destructive" onClick={() => setDeletingTask(task)}>
                         <Trash2 className="h-3.5 w-3.5" />
@@ -557,10 +590,12 @@ export function TasksInboxView(): React.JSX.Element {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Postpone Task</DialogTitle>
+            <DialogTitle>{t('Postpone Task', 'تأجيل المهمة')}</DialogTitle>
             <DialogDescription>
-              Reschedule "{postponingTask?.title}" while preserving its original due date in
-              history.
+              {t(
+                `Reschedule "${postponingTask?.title}" while preserving its original due date in history.`,
+                `إعادة جدولة "${postponingTask?.title}" مع الاحتفاظ بتاريخ الاستحقاق الأصلي في السجل.`,
+              )}
             </DialogDescription>
           </DialogHeader>
           <form
@@ -589,7 +624,7 @@ export function TasksInboxView(): React.JSX.Element {
             />
             <Textarea
               aria-label="Postponement reason"
-              placeholder="Why is this task being postponed?"
+              placeholder={t('Why is this task being postponed?', 'ما سبب تأجيل هذه المهمة؟')}
               value={postponeReason}
               onChange={(e) => setPostponeReason(e.target.value)}
               required
@@ -597,11 +632,11 @@ export function TasksInboxView(): React.JSX.Element {
             <div className="flex justify-end gap-2">
               <DialogClose asChild>
                 <Button type="button" variant="outline">
-                  Cancel
+                  {t('Cancel', 'إلغاء')}
                 </Button>
               </DialogClose>
               <Button type="submit" disabled={busy || !postponeDate || !postponeReason.trim()}>
-                Save postponement
+                {t('Save postponement', 'حفظ التأجيل')}
               </Button>
             </div>
           </form>
@@ -611,9 +646,12 @@ export function TasksInboxView(): React.JSX.Element {
       <Dialog open={editingTask !== null} onOpenChange={(open) => !open && setEditingTask(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Edit Task</DialogTitle>
+            <DialogTitle>{t('Edit Task', 'تعديل المهمة')}</DialogTitle>
             <DialogDescription>
-              Organize assignment, schedule, tags, and duration.
+              {t(
+                'Organize assignment, schedule, tags, and duration.',
+                'تعديل التفاصيل والتصنيف والجدول والمدة.',
+              )}
             </DialogDescription>
           </DialogHeader>
           <form
@@ -654,23 +692,23 @@ export function TasksInboxView(): React.JSX.Element {
                 value={editStatus}
                 onChange={(e) => setEditStatus(e.target.value as TaskStatus)}
               >
-                <option value="inbox">Inbox</option>
-                <option value="pending">Pending</option>
-                <option value="scheduled">Scheduled</option>
-                <option value="in_progress">In Progress</option>
-                <option value="completed">Completed</option>
-                <option value="postponed">Postponed</option>
-                <option value="cancelled">Cancelled</option>
+                <option value="inbox">{t('Inbox', 'صندوق الوارد')}</option>
+                <option value="pending">{t('Pending', 'قيد الانتظار')}</option>
+                <option value="scheduled">{t('Scheduled', 'مُجدولة')}</option>
+                <option value="in_progress">{t('In Progress', 'قيد التنفيذ')}</option>
+                <option value="completed">{t('Completed', 'مكتمل')}</option>
+                <option value="postponed">{t('Postponed', 'مؤجلة')}</option>
+                <option value="cancelled">{t('Cancelled', 'ملغي')}</option>
               </Select>
               <Select
                 aria-label="Edit task priority"
                 value={editPriority}
                 onChange={(e) => setEditPriority(e.target.value as TaskPriority)}
               >
-                <option value="low">Low</option>
-                <option value="medium">Medium</option>
-                <option value="high">High</option>
-                <option value="urgent">Urgent</option>
+                <option value="low">{t('Low', 'منخفضة')}</option>
+                <option value="medium">{t('Medium', 'متوسطة')}</option>
+                <option value="high">{t('High', 'عالية')}</option>
+                <option value="urgent">{t('Urgent', 'عاجلة')}</option>
               </Select>
             </div>
             <div className="grid grid-cols-2 gap-2">
@@ -679,7 +717,7 @@ export function TasksInboxView(): React.JSX.Element {
                 value={editLifeAreaId}
                 onChange={(e) => setEditLifeAreaId(e.target.value)}
               >
-                <option value="">No life area</option>
+                <option value="">{t('No life area', 'بدون مجال حياة')}</option>
                 {activeAreas.map((area) => (
                   <option key={area.id} value={area.id}>
                     {area.name}
@@ -691,7 +729,7 @@ export function TasksInboxView(): React.JSX.Element {
                 value={editProjectId}
                 onChange={(e) => setEditProjectId(e.target.value)}
               >
-                <option value="">No project</option>
+                <option value="">{t('No project', 'بدون مشروع')}</option>
                 {activeProjects.map((project) => (
                   <option key={project.id} value={project.id}>
                     {project.title}
@@ -710,7 +748,7 @@ export function TasksInboxView(): React.JSX.Element {
                 aria-label="Edit estimated minutes"
                 type="number"
                 min="1"
-                placeholder="Est min"
+                placeholder={t('Est min', 'المقدّر (د)')}
                 value={editEstimated}
                 onChange={(e) => setEditEstimated(e.target.value)}
               />
@@ -718,25 +756,25 @@ export function TasksInboxView(): React.JSX.Element {
                 aria-label="Edit actual minutes"
                 type="number"
                 min="0"
-                placeholder="Actual min"
+                placeholder={t('Actual min', 'الفعلي (د)')}
                 value={editActual}
                 onChange={(e) => setEditActual(e.target.value)}
               />
             </div>
             <Input
               aria-label="Edit task tags"
-              placeholder="comma-separated tags"
+              placeholder={t('comma-separated tags', 'وسوم مفصولة بفاصلة')}
               value={editTags}
               onChange={(e) => setEditTags(e.target.value)}
             />
             <div className="flex justify-end gap-2">
               <DialogClose asChild>
                 <Button type="button" variant="outline">
-                  Cancel
+                  {t('Cancel', 'إلغاء')}
                 </Button>
               </DialogClose>
               <Button type="submit" disabled={busy}>
-                Save task
+                {t('Save task', 'حفظ المهمة')}
               </Button>
             </div>
           </form>
@@ -746,12 +784,17 @@ export function TasksInboxView(): React.JSX.Element {
       <Dialog open={deletingTask !== null} onOpenChange={(open) => !open && setDeletingTask(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Delete Task</DialogTitle>
-            <DialogDescription>Delete "{deletingTask?.title}" permanently?</DialogDescription>
+            <DialogTitle>{t('Delete Task', 'حذف المهمة')}</DialogTitle>
+            <DialogDescription>
+              {t(
+                `Delete "${deletingTask?.title}" permanently?`,
+                `هل تريد حذف "${deletingTask?.title}" نهائياً؟`,
+              )}
+            </DialogDescription>
           </DialogHeader>
           <div className="mt-4 flex justify-end gap-2">
             <DialogClose asChild>
-              <Button variant="outline">Cancel</Button>
+              <Button variant="outline">{t('Cancel', 'إلغاء')}</Button>
             </DialogClose>
             <Button
               variant="destructive"
@@ -766,7 +809,7 @@ export function TasksInboxView(): React.JSX.Element {
                 }
               }}
             >
-              Delete
+              {t('Delete', 'حذف')}
             </Button>
           </div>
         </DialogContent>

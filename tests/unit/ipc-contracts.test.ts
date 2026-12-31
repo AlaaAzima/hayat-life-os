@@ -14,6 +14,8 @@ describe('IPC contracts', () => {
     const schema = IPC_CONTRACTS[IPC_CHANNELS.SETTINGS_SET].request;
     expect(schema.safeParse({ key: 'theme', value: 'dark' }).success).toBe(true);
     expect(schema.safeParse({ key: 'language', value: 'ar' }).success).toBe(true);
+    expect(schema.safeParse({ key: 'sound', value: 'off' }).success).toBe(true);
+    expect(schema.safeParse({ key: 'sound', value: 'loud' }).success).toBe(false);
     expect(schema.safeParse({ key: 'language', value: 'fr' }).success).toBe(false);
     expect(schema.safeParse({ key: 'theme', value: 'neon' }).success).toBe(false);
     expect(schema.safeParse({ key: 'unknown', value: 'dark' }).success).toBe(false);

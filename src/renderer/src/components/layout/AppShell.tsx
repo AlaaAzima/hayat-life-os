@@ -19,6 +19,8 @@ import {
   Settings,
   Smartphone,
   Timer,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -61,11 +63,13 @@ export function AppShell({ children }: AppShellProps): React.JSX.Element {
     notice,
     overview,
     language,
+    soundEnabled,
     setActiveSection,
     toggleSidebar,
     setTaskView,
     setTaskSearch,
     setLanguage,
+    setSoundEnabled,
     loadAll,
     createTask,
     clearFeedback,
@@ -92,18 +96,30 @@ export function AppShell({ children }: AppShellProps): React.JSX.Element {
       <aside
         aria-label="Primary navigation"
         className={cn(
-          'flex shrink-0 flex-col border-e bg-card transition-all',
-          sidebarCollapsed ? 'w-[72px]' : 'w-60',
+          'flex shrink-0 flex-col border-e border-border bg-surface-subtle/90 transition-all duration-200',
+          sidebarCollapsed ? 'w-[74px]' : 'w-64',
         )}
       >
-        <div className="flex h-16 items-center justify-between border-b px-4">
+        <div className="flex h-16 items-center justify-between border-b border-border px-4">
           {!sidebarCollapsed ? (
-            <div className="flex flex-col">
-              <span className="text-base font-semibold tracking-tight">HAYAT</span>
-              <span className="text-[11px] text-muted-foreground">{strings.appSubtitle}</span>
+            <div className="flex items-center gap-2.5">
+              <span
+                aria-hidden="true"
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-card text-xs font-semibold tracking-wider text-primary shadow-[0_1px_4px_rgba(41,41,35,0.04)]"
+              >
+                ح
+              </span>
+              <div className="flex flex-col leading-tight">
+                <span className="text-[15px] font-semibold tracking-tight text-foreground">
+                  HAYAT
+                </span>
+                <span className="text-[11px] text-muted-foreground">{strings.appSubtitle}</span>
+              </div>
             </div>
           ) : (
-            <span className="mx-auto text-sm font-semibold">H</span>
+            <span className="mx-auto flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-card text-xs font-semibold text-primary">
+              H
+            </span>
           )}
           <Button
             type="button"
@@ -111,12 +127,12 @@ export function AppShell({ children }: AppShellProps): React.JSX.Element {
             size="sm"
             aria-label={sidebarCollapsed ? strings.expandSidebar : strings.collapseSidebar}
             onClick={toggleSidebar}
-            className="px-2"
+            className="h-7 w-7 px-0"
           >
             {sidebarCollapsed ? (
-              <PanelLeftOpen className="h-4 w-4" />
+              <PanelLeftOpen className="h-3.5 w-3.5" />
             ) : (
-              <PanelLeftClose className="h-4 w-4" />
+              <PanelLeftClose className="h-3.5 w-3.5" />
             )}
           </Button>
         </div>
@@ -135,20 +151,35 @@ export function AppShell({ children }: AppShellProps): React.JSX.Element {
                 aria-current={active ? 'page' : undefined}
                 onClick={() => setActiveSection(item.id)}
                 className={cn(
-                  'flex items-center gap-3 rounded-lg px-3 py-2 text-start text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  'group relative flex items-center gap-3 rounded-lg px-3 py-2 text-start text-[13px] font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40',
                   active
-                    ? 'bg-primary text-primary-foreground'
-                    : 'text-muted-foreground hover:bg-accent hover:text-foreground',
-                  sidebarCollapsed && 'justify-center px-2',
+                    ? 'bg-card text-foreground shadow-[0_1px_6px_-2px_rgba(41,41,35,0.08)] ring-1 ring-border'
+                    : 'text-muted-foreground hover:translate-x-0.5 hover:bg-accent/70 hover:text-foreground',
+                  sidebarCollapsed && 'justify-center px-2 hover:translate-x-0',
                 )}
               >
-                <Icon className="h-4 w-4 shrink-0" />
-                {!sidebarCollapsed ? <span className="flex-1">{labels[item.id]}</span> : null}
+                {active && !sidebarCollapsed ? (
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-y-2 start-0.5 w-[3px] rounded-full bg-primary"
+                  />
+                ) : null}
+                <Icon
+                  className={cn(
+                    'h-4 w-4 shrink-0 transition-colors',
+                    active ? 'text-primary' : 'text-muted-foreground group-hover:text-primary',
+                  )}
+                />
+                {!sidebarCollapsed ? (
+                  <span className="flex-1 truncate">{labels[item.id]}</span>
+                ) : null}
                 {!sidebarCollapsed && badgeCount !== undefined && badgeCount > 0 ? (
                   <span
                     className={cn(
-                      'rounded-full px-2 py-0.5 text-[11px]',
-                      active ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-secondary',
+                      'rounded-md px-1.5 py-0.5 text-[11px] font-medium',
+                      active
+                        ? 'bg-primary/15 text-foreground'
+                        : 'bg-secondary text-muted-foreground',
                     )}
                   >
                     {badgeCount}
@@ -158,13 +189,20 @@ export function AppShell({ children }: AppShellProps): React.JSX.Element {
             );
           })}
         </nav>
+
+        {!sidebarCollapsed ? (
+          <div className="border-t border-border px-4 py-3 text-[11px] text-muted-foreground">
+            <span className="inline-block h-1.5 w-1.5 rounded-full bg-success align-middle me-1.5" />
+            {language === 'ar' ? 'مساحة محلية هادئة · SQLite' : 'Local-first · Calm & Private'}
+          </div>
+        ) : null}
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-16 items-center justify-between gap-4 border-b bg-card px-6">
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b border-border bg-background/85 px-6 backdrop-blur-md">
           <div className="flex flex-1 items-center gap-3">
             <div className="relative w-full max-w-xs">
-              <Search className="pointer-events-none absolute start-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Search className="pointer-events-none absolute start-3 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input
                 aria-label="Search tasks"
                 placeholder={strings.searchPlaceholder}
@@ -176,7 +214,7 @@ export function AppShell({ children }: AppShellProps): React.JSX.Element {
                     setActiveSection('tasks');
                   }
                 }}
-                className="ps-8"
+                className="bg-surface-subtle ps-9"
               />
             </div>
 
@@ -189,6 +227,7 @@ export function AppShell({ children }: AppShellProps): React.JSX.Element {
                 placeholder={strings.quickCapturePlaceholder}
                 value={quickCapture}
                 onChange={(event) => setQuickCapture(event.target.value)}
+                className="bg-surface-subtle"
               />
               <Button type="submit" size="sm" disabled={busy || !quickCapture.trim()}>
                 <Plus className="h-4 w-4" />
@@ -202,11 +241,26 @@ export function AppShell({ children }: AppShellProps): React.JSX.Element {
               type="button"
               variant="outline"
               size="sm"
+              sound={false}
+              aria-label={soundEnabled ? strings.soundOnLabel : strings.soundOffLabel}
+              onClick={() => void setSoundEnabled(!soundEnabled)}
+              className="px-2.5"
+            >
+              {soundEnabled ? (
+                <Volume2 className="h-4 w-4 text-primary" />
+              ) : (
+                <VolumeX className="h-4 w-4 text-muted-foreground" />
+              )}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
               aria-label="Switch language"
               disabled={loading || busy}
               onClick={() => void setLanguage(language === 'en' ? 'ar' : 'en')}
             >
-              <Languages className="h-4 w-4" />
+              <Languages className="h-4 w-4 text-primary" />
               {strings.languageToggleLabel}
             </Button>
             <Button
@@ -217,7 +271,7 @@ export function AppShell({ children }: AppShellProps): React.JSX.Element {
               disabled={loading || busy}
               onClick={() => void loadAll()}
             >
-              <RefreshCw className="h-4 w-4" />
+              <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} />
               {strings.refreshButton}
             </Button>
             <Button
@@ -232,7 +286,7 @@ export function AppShell({ children }: AppShellProps): React.JSX.Element {
           </div>
         </header>
 
-        <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 p-6">
+        <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-8 py-8">
           {error ? (
             <Alert variant="destructive">
               <div className="flex items-center justify-between gap-4">
@@ -244,7 +298,7 @@ export function AppShell({ children }: AppShellProps): React.JSX.Element {
             </Alert>
           ) : null}
           {notice ? (
-            <Alert>
+            <Alert className="border-success/45 bg-success/12">
               <div className="flex items-center justify-between gap-4">
                 <span>{notice}</span>
                 <Button variant="outline" size="sm" onClick={clearFeedback}>
@@ -253,7 +307,9 @@ export function AppShell({ children }: AppShellProps): React.JSX.Element {
               </div>
             </Alert>
           ) : null}
-          {children}
+          <div key={activeSection} className="hayat-page-enter flex flex-col gap-8">
+            {children}
+          </div>
         </main>
       </div>
     </div>

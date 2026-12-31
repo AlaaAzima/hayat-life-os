@@ -154,7 +154,10 @@ export type Theme = z.infer<typeof ThemeSchema>;
 export const LanguageSchema = z.enum(['en', 'ar']);
 export type Language = z.infer<typeof LanguageSchema>;
 
-export const SettingKeySchema = z.enum(['theme', 'language']);
+export const SoundSchema = z.enum(['on', 'off']);
+export type SoundPreference = z.infer<typeof SoundSchema>;
+
+export const SettingKeySchema = z.enum(['theme', 'language', 'sound']);
 export type SettingKey = z.infer<typeof SettingKeySchema>;
 
 export const EmptyRequestSchema = z.object({}).strict();
@@ -179,10 +182,12 @@ export type SettingsGetResponse = z.infer<typeof SettingsGetResponseSchema>;
 export const SettingsSetRequestSchema = z.discriminatedUnion('key', [
   z.object({ key: z.literal('theme'), value: ThemeSchema }).strict(),
   z.object({ key: z.literal('language'), value: LanguageSchema }).strict(),
+  z.object({ key: z.literal('sound'), value: SoundSchema }).strict(),
 ]);
 export const SettingsSetResponseSchema = z.discriminatedUnion('key', [
   z.object({ key: z.literal('theme'), value: ThemeSchema }),
   z.object({ key: z.literal('language'), value: LanguageSchema }),
+  z.object({ key: z.literal('sound'), value: SoundSchema }),
 ]);
 export type SettingsSetResponse = z.infer<typeof SettingsSetResponseSchema>;
 

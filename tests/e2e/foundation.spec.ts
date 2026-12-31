@@ -154,11 +154,10 @@ test.describe('HAYAT foundation, P1 & P2 E2E', () => {
       await page.getByRole('button', { name: 'Switch language' }).click();
       await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
 
-      // Settings: verify intact DB (5 migrations), theme persistence, and backup/restore
+      // Settings: verify clean UI, theme persistence, and backup/restore
       await nav.getByRole('button', { name: 'Settings' }).click();
-      await expect(page.getByText('HAYAT 0.1.0')).toBeVisible();
-      await expect(page.getByText('ok', { exact: true })).toBeVisible();
-      await expect(page.getByText('5', { exact: true })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Settings & Data' })).toBeVisible();
+      await expect(page.getByText(/Database path/i)).toHaveCount(0);
 
       await page.getByRole('button', { name: 'dark', exact: true }).click();
       await expect(page.getByText('Theme preference saved.')).toBeVisible();

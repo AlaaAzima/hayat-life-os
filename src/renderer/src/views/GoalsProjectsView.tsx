@@ -24,6 +24,7 @@ import { ProgressBar } from '@/components/ui/progress';
 import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { useHayatStore } from '@/hooks/useHayatStore';
+import { labelValue, tr } from '@/lib/i18n';
 
 export function GoalsProjectsView(): React.JSX.Element {
   const {
@@ -32,6 +33,7 @@ export function GoalsProjectsView(): React.JSX.Element {
     projects,
     includeArchivedGoals,
     includeArchivedProjects,
+    language,
     busy,
     setIncludeArchivedGoals,
     setIncludeArchivedProjects,
@@ -48,10 +50,11 @@ export function GoalsProjectsView(): React.JSX.Element {
     deleteProjectMilestone,
   } = useHayatStore();
 
+  const t = (en: string, ar: string): string => tr(language, en, ar);
+
   const [tab, setTab] = useState<'goals' | 'projects'>('goals');
   const activeAreas = lifeAreas.filter((area) => area.status === 'active');
 
-  // Goal creation form state
   const [goalAreaId, setGoalAreaId] = useState('');
   const [goalTitle, setGoalTitle] = useState('');
   const [goalDescription, setGoalDescription] = useState('');
@@ -60,13 +63,11 @@ export function GoalsProjectsView(): React.JSX.Element {
   const [goalTargetDate, setGoalTargetDate] = useState('');
   const [goalMilestoneDrafts, setGoalMilestoneDrafts] = useState<Record<string, string>>({});
 
-  // Goal editing state
   const [editingGoal, setEditingGoal] = useState<GoalDetail | null>(null);
   const [editGoalTitle, setEditGoalTitle] = useState('');
   const [editGoalProgress, setEditGoalProgress] = useState('0');
   const [editGoalTargetDate, setEditGoalTargetDate] = useState('');
 
-  // Project creation form state
   const [projectTitle, setProjectTitle] = useState('');
   const [projectDescription, setProjectDescription] = useState('');
   const [projectStatus, setProjectStatus] = useState<ProjectStatus>('active');
@@ -74,7 +75,6 @@ export function GoalsProjectsView(): React.JSX.Element {
   const [selectedGoalIds, setSelectedGoalIds] = useState<string[]>([]);
   const [projectMilestoneDrafts, setProjectMilestoneDrafts] = useState<Record<string, string>>({});
 
-  // Project editing state
   const [editingProject, setEditingProject] = useState<ProjectDetail | null>(null);
   const [editProjectTitle, setEditProjectTitle] = useState('');
   const [editProjectStatus, setEditProjectStatus] = useState<ProjectStatus>('active');
@@ -129,25 +129,30 @@ export function GoalsProjectsView(): React.JSX.Element {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="flex flex-col gap-8">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-5">
         <div>
-          <h1 className="text-3xl font-semibold tracking-tight">Goals & Projects</h1>
-          <p className="text-sm text-muted-foreground">
-            Connect measurable outcomes to life areas, milestones, and executable projects.
+          <h1 className="text-3xl font-semibold tracking-tight">
+            {t('Goals & Projects', 'الأهداف والمشاريع')}
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {t(
+              'Connect measurable outcomes to life areas, milestones, and executable projects.',
+              'اربط نتائجك القابلة للقياس بمجالات الحياة ومراحل التقدّم والمشاريع التنفيذية.',
+            )}
           </p>
         </div>
         <div className="flex gap-2">
           <Button variant={tab === 'goals' ? 'default' : 'outline'} onClick={() => setTab('goals')}>
             <Target className="h-4 w-4" />
-            Goals ({goals.length})
+            {t('Goals', 'الأهداف')} ({goals.length})
           </Button>
           <Button
             variant={tab === 'projects' ? 'default' : 'outline'}
             onClick={() => setTab('projects')}
           >
             <FolderKanban className="h-4 w-4" />
-            Projects ({projects.length})
+            {t('Projects', 'المشاريع')} ({projects.length})
           </Button>
         </div>
       </div>
@@ -156,24 +161,29 @@ export function GoalsProjectsView(): React.JSX.Element {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           <Card className="lg:col-span-1">
             <CardHeader>
-              <CardTitle>New Goal</CardTitle>
-              <CardDescription>Every goal belongs to an active life area.</CardDescription>
+              <CardTitle>{t('New Goal', 'هدف جديد')}</CardTitle>
+              <CardDescription>
+                {t('Every goal belongs to an active life area.', 'كل هدف يرتبط بمجال حياة نشط.')}
+              </CardDescription>
             </CardHeader>
             <CardContent>
               {activeAreas.length === 0 ? (
                 <div className="flex flex-col gap-3">
                   <p className="text-sm text-muted-foreground">
-                    Create an active life area first before defining a goal.
+                    {t(
+                      'Create an active life area first before defining a goal.',
+                      'أنشئ مجال حياة نشط أولاً قبل إضافة هدف جديد.',
+                    )}
                   </p>
                   <Button variant="outline" onClick={() => setActiveSection('life')}>
-                    Go to My Life
+                    {t('Go to My Life', 'الانتقال إلى حياتي')}
                   </Button>
                 </div>
               ) : (
                 <form onSubmit={(e) => void handleCreateGoal(e)} className="flex flex-col gap-3">
                   <div className="flex flex-col gap-1">
                     <label htmlFor="goal-area" className="text-xs font-medium">
-                      Life Area
+                      {t('Life Area', 'مجال الحياة')}
                     </label>
                     <Select
                       id="goal-area"
@@ -189,11 +199,11 @@ export function GoalsProjectsView(): React.JSX.Element {
                   </div>
                   <div className="flex flex-col gap-1">
                     <label htmlFor="goal-title" className="text-xs font-medium">
-                      Goal Title
+                      {t('Goal Title', 'عنوان الهدف')}
                     </label>
                     <Input
                       id="goal-title"
-                      placeholder="e.g. Complete graduation thesis"
+                      placeholder={t('e.g. Complete graduation thesis', 'مثال: إنهاء مشروع التخرج')}
                       value={goalTitle}
                       onChange={(e) => setGoalTitle(e.target.value)}
                       required
@@ -202,37 +212,37 @@ export function GoalsProjectsView(): React.JSX.Element {
                   <div className="grid grid-cols-2 gap-2">
                     <div className="flex flex-col gap-1">
                       <label htmlFor="goal-horizon" className="text-xs font-medium">
-                        Horizon
+                        {t('Horizon', 'الإطار الزمني')}
                       </label>
                       <Select
                         id="goal-horizon"
                         value={goalHorizon}
                         onChange={(e) => setGoalHorizon(e.target.value as GoalHorizon)}
                       >
-                        <option value="annual">Annual</option>
-                        <option value="quarterly">Quarterly</option>
-                        <option value="monthly">Monthly</option>
+                        <option value="annual">{t('Annual', 'سنوي')}</option>
+                        <option value="quarterly">{t('Quarterly', 'ربع سنوي')}</option>
+                        <option value="monthly">{t('Monthly', 'شهري')}</option>
                       </Select>
                     </div>
                     <div className="flex flex-col gap-1">
                       <label htmlFor="goal-priority" className="text-xs font-medium">
-                        Priority
+                        {t('Priority', 'الأولوية')}
                       </label>
                       <Select
                         id="goal-priority"
                         value={goalPriority}
                         onChange={(e) => setGoalPriority(e.target.value as GoalPriority)}
                       >
-                        <option value="low">Low</option>
-                        <option value="medium">Medium</option>
-                        <option value="high">High</option>
-                        <option value="critical">Critical</option>
+                        <option value="low">{t('Low', 'منخفضة')}</option>
+                        <option value="medium">{t('Medium', 'متوسطة')}</option>
+                        <option value="high">{t('High', 'عالية')}</option>
+                        <option value="critical">{t('Critical', 'حرجة')}</option>
                       </Select>
                     </div>
                   </div>
                   <div className="flex flex-col gap-1">
                     <label htmlFor="goal-target-date" className="text-xs font-medium">
-                      Target Date
+                      {t('Target Date', 'التاريخ المستهدف')}
                     </label>
                     <Input
                       id="goal-target-date"
@@ -243,18 +253,21 @@ export function GoalsProjectsView(): React.JSX.Element {
                   </div>
                   <div className="flex flex-col gap-1">
                     <label htmlFor="goal-description" className="text-xs font-medium">
-                      Description
+                      {t('Description', 'الوصف')}
                     </label>
                     <Textarea
                       id="goal-description"
-                      placeholder="Measurable outcome details..."
+                      placeholder={t(
+                        'Measurable outcome details...',
+                        'تفاصيل النتيجة القابلة للقياس...',
+                      )}
                       value={goalDescription}
                       onChange={(e) => setGoalDescription(e.target.value)}
                     />
                   </div>
                   <Button type="submit" disabled={busy || !goalTitle.trim()}>
                     <Plus className="h-4 w-4" />
-                    Create goal
+                    {t('Create goal', 'إنشاء الهدف')}
                   </Button>
                 </form>
               )}
@@ -263,26 +276,33 @@ export function GoalsProjectsView(): React.JSX.Element {
 
           <div className="flex flex-col gap-4 lg:col-span-2">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold">Goals ({goals.length})</h2>
+              <h2 className="text-lg font-semibold">
+                {t('Goals', 'الأهداف')} ({goals.length})
+              </h2>
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => void setIncludeArchivedGoals(!includeArchivedGoals)}
               >
-                {includeArchivedGoals ? 'Hide archived' : 'Show archived'}
+                {includeArchivedGoals
+                  ? t('Hide archived', 'إخفاء المؤرشفة')
+                  : t('Show archived', 'عرض المؤرشفة')}
               </Button>
             </div>
 
             {goals.length === 0 ? (
               <EmptyState
-                title="No goals yet"
-                description="Create a goal on the left and add milestones to track measurable progress."
+                title={t('No goals yet', 'لا توجد أهداف بعد')}
+                description={t(
+                  'Create a goal on the left and add milestones to track measurable progress.',
+                  'أضف هدفاً ثم قسّمه إلى مراحل لمتابعة التقدّم الفعلي.',
+                )}
               />
             ) : (
               goals.map((goal) => {
                 const milestoneDraft = goalMilestoneDrafts[goal.id] ?? '';
                 return (
-                  <Card key={goal.id}>
+                  <Card key={goal.id} className="hayat-hover-row">
                     <CardHeader className="pb-3">
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <div>
@@ -293,11 +313,13 @@ export function GoalsProjectsView(): React.JSX.Element {
                         </div>
                         <div className="flex flex-wrap gap-1.5">
                           <Badge variant="primary">{goal.lifeAreaName}</Badge>
-                          <Badge variant="outline">{goal.horizon}</Badge>
-                          <Badge variant="outline">{goal.priority}</Badge>
-                          {goal.isDelayed ? <Badge variant="destructive">Delayed</Badge> : null}
+                          <Badge variant="outline">{labelValue(language, goal.horizon)}</Badge>
+                          <Badge variant="outline">{labelValue(language, goal.priority)}</Badge>
+                          {goal.isDelayed ? (
+                            <Badge variant="destructive">{t('Delayed', 'متأخر')}</Badge>
+                          ) : null}
                           <Badge variant={goal.status === 'completed' ? 'success' : 'default'}>
-                            {goal.status}
+                            {labelValue(language, goal.status)}
                           </Badge>
                         </div>
                       </div>
@@ -306,9 +328,11 @@ export function GoalsProjectsView(): React.JSX.Element {
                       <div className="space-y-1">
                         <div className="flex justify-between text-xs text-muted-foreground">
                           <span>
-                            {goal.targetDate ? `Target ${goal.targetDate}` : 'No target date'}
+                            {goal.targetDate
+                              ? `${t('Target', 'المستهدف')} ${goal.targetDate}`
+                              : t('No target date', 'بدون تاريخ محدد')}
                             {goal.linkedProjects.length > 0
-                              ? ` · ${goal.linkedProjects.length} linked project(s)`
+                              ? ` · ${goal.linkedProjects.length} ${t('linked project(s)', 'مشاريع مرتبطة')}`
                               : ''}
                           </span>
                           <span>{goal.progress}%</span>
@@ -316,9 +340,9 @@ export function GoalsProjectsView(): React.JSX.Element {
                         <ProgressBar value={goal.progress} label={`${goal.title} progress`} />
                       </div>
 
-                      <div className="space-y-2 rounded-lg border bg-background/40 p-3">
+                      <div className="space-y-2 rounded-lg border bg-surface-subtle/80 p-3">
                         <p className="text-xs font-medium text-muted-foreground">
-                          Milestones ({goal.milestones.length})
+                          {t('Milestones', 'المراحل')} ({goal.milestones.length})
                         </p>
                         {goal.milestones.map((milestone) => (
                           <div
@@ -334,7 +358,7 @@ export function GoalsProjectsView(): React.JSX.Element {
                                     milestone.status === 'completed' ? 'pending' : 'completed',
                                 })
                               }
-                              className="flex items-center gap-2 text-left"
+                              className="flex items-center gap-2 text-start"
                             >
                               <CheckCircle2
                                 className={
@@ -381,7 +405,7 @@ export function GoalsProjectsView(): React.JSX.Element {
                         >
                           <Input
                             aria-label={`New milestone for ${goal.title}`}
-                            placeholder="Add milestone..."
+                            placeholder={t('Add milestone...', 'أضف مرحلة جديدة...')}
                             value={milestoneDraft}
                             onChange={(e) =>
                               setGoalMilestoneDrafts((prev) => ({
@@ -391,7 +415,7 @@ export function GoalsProjectsView(): React.JSX.Element {
                             }
                           />
                           <Button type="submit" size="sm" disabled={busy || !milestoneDraft.trim()}>
-                            Add
+                            {t('Add', 'إضافة')}
                           </Button>
                         </form>
                       </div>
@@ -407,17 +431,18 @@ export function GoalsProjectsView(): React.JSX.Element {
                             setEditGoalTargetDate(goal.targetDate ?? '');
                           }}
                         >
-                          Edit
+                          {t('Edit', 'تعديل')}
                         </Button>
                         {goal.status !== 'completed' ? (
                           <Button
                             variant="outline"
                             size="sm"
+                            sound="complete"
                             onClick={() =>
                               void updateGoal({ id: goal.id, status: 'completed', progress: 100 })
                             }
                           >
-                            Mark complete
+                            {t('Mark complete', 'تحديد كمكتمل')}
                           </Button>
                         ) : null}
                         <Button
@@ -431,7 +456,9 @@ export function GoalsProjectsView(): React.JSX.Element {
                           }
                         >
                           <Archive className="h-3.5 w-3.5" />
-                          {goal.status === 'archived' ? 'Restore' : 'Archive'}
+                          {goal.status === 'archived'
+                            ? t('Restore', 'استعادة')
+                            : t('Archive', 'أرشفة')}
                         </Button>
                       </div>
                     </CardContent>
@@ -445,20 +472,23 @@ export function GoalsProjectsView(): React.JSX.Element {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           <Card className="lg:col-span-1">
             <CardHeader>
-              <CardTitle>New Project</CardTitle>
+              <CardTitle>{t('New Project', 'مشروع جديد')}</CardTitle>
               <CardDescription>
-                Group tasks and milestones toward one or more goals.
+                {t(
+                  'Group tasks and milestones toward one or more goals.',
+                  'اجمع المهام والمراحل التنفيذية لخدمة هدف أو أكثر.',
+                )}
               </CardDescription>
             </CardHeader>
             <CardContent>
               <form onSubmit={(e) => void handleCreateProject(e)} className="flex flex-col gap-3">
                 <div className="flex flex-col gap-1">
                   <label htmlFor="project-title" className="text-xs font-medium">
-                    Project Title
+                    {t('Project Title', 'عنوان المشروع')}
                   </label>
                   <Input
                     id="project-title"
-                    placeholder="e.g. HAYAT v1 Desktop Release"
+                    placeholder={t('e.g. HAYAT v1 Desktop Release', 'مثال: إطلاق النسخة الأولى')}
                     value={projectTitle}
                     onChange={(e) => setProjectTitle(e.target.value)}
                     required
@@ -467,21 +497,21 @@ export function GoalsProjectsView(): React.JSX.Element {
                 <div className="grid grid-cols-2 gap-2">
                   <div className="flex flex-col gap-1">
                     <label htmlFor="project-status" className="text-xs font-medium">
-                      Status
+                      {t('Status', 'الحالة')}
                     </label>
                     <Select
                       id="project-status"
                       value={projectStatus}
                       onChange={(e) => setProjectStatus(e.target.value as ProjectStatus)}
                     >
-                      <option value="planned">Planned</option>
-                      <option value="active">Active</option>
-                      <option value="on_hold">On hold</option>
+                      <option value="planned">{t('Planned', 'مخطط')}</option>
+                      <option value="active">{t('Active', 'نشط')}</option>
+                      <option value="on_hold">{t('On hold', 'متوقف مؤقتاً')}</option>
                     </Select>
                   </div>
                   <div className="flex flex-col gap-1">
                     <label htmlFor="project-deadline" className="text-xs font-medium">
-                      Deadline
+                      {t('Deadline', 'الموعد النهائي')}
                     </label>
                     <Input
                       id="project-deadline"
@@ -493,7 +523,9 @@ export function GoalsProjectsView(): React.JSX.Element {
                 </div>
                 {goals.length > 0 ? (
                   <div className="flex flex-col gap-1">
-                    <span className="text-xs font-medium">Link to Goals</span>
+                    <span className="text-xs font-medium">
+                      {t('Link to Goals', 'ربط بالأهداف')}
+                    </span>
                     <div className="flex max-h-32 flex-col gap-1 overflow-y-auto rounded-md border p-2 text-xs">
                       {goals.map((goal) => (
                         <label key={goal.id} className="flex items-center gap-2">
@@ -512,18 +544,18 @@ export function GoalsProjectsView(): React.JSX.Element {
                 ) : null}
                 <div className="flex flex-col gap-1">
                   <label htmlFor="project-description" className="text-xs font-medium">
-                    Description
+                    {t('Description', 'الوصف')}
                   </label>
                   <Textarea
                     id="project-description"
-                    placeholder="Scope and deliverables..."
+                    placeholder={t('Scope and deliverables...', 'نطاق المشروع والمخرجات...')}
                     value={projectDescription}
                     onChange={(e) => setProjectDescription(e.target.value)}
                   />
                 </div>
                 <Button type="submit" disabled={busy || !projectTitle.trim()}>
                   <Plus className="h-4 w-4" />
-                  Create project
+                  {t('Create project', 'إنشاء المشروع')}
                 </Button>
               </form>
             </CardContent>
@@ -531,26 +563,33 @@ export function GoalsProjectsView(): React.JSX.Element {
 
           <div className="flex flex-col gap-4 lg:col-span-2">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold">Projects ({projects.length})</h2>
+              <h2 className="text-lg font-semibold">
+                {t('Projects', 'المشاريع')} ({projects.length})
+              </h2>
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => void setIncludeArchivedProjects(!includeArchivedProjects)}
               >
-                {includeArchivedProjects ? 'Hide archived' : 'Show archived'}
+                {includeArchivedProjects
+                  ? t('Hide archived', 'إخفاء المؤرشفة')
+                  : t('Show archived', 'عرض المؤرشفة')}
               </Button>
             </div>
 
             {projects.length === 0 ? (
               <EmptyState
-                title="No projects yet"
-                description="Create a project on the left to group milestones and tasks."
+                title={t('No projects yet', 'لا توجد مشاريع بعد')}
+                description={t(
+                  'Create a project on the left to group milestones and tasks.',
+                  'أضف مشروعاً لتجميع المهام والمراحل المرتبطة.',
+                )}
               />
             ) : (
               projects.map((project) => {
                 const milestoneDraft = projectMilestoneDrafts[project.id] ?? '';
                 return (
-                  <Card key={project.id}>
+                  <Card key={project.id} className="hayat-hover-row">
                     <CardHeader className="pb-3">
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <div>
@@ -567,9 +606,11 @@ export function GoalsProjectsView(): React.JSX.Element {
                               {goal.title}
                             </Badge>
                           ))}
-                          {project.isDelayed ? <Badge variant="destructive">Delayed</Badge> : null}
+                          {project.isDelayed ? (
+                            <Badge variant="destructive">{t('Delayed', 'متأخر')}</Badge>
+                          ) : null}
                           <Badge variant={project.status === 'completed' ? 'success' : 'default'}>
-                            {project.status}
+                            {labelValue(language, project.status)}
                           </Badge>
                         </div>
                       </div>
@@ -578,17 +619,20 @@ export function GoalsProjectsView(): React.JSX.Element {
                       <div className="space-y-1">
                         <div className="flex justify-between text-xs text-muted-foreground">
                           <span>
-                            {project.completedTasks}/{project.totalTasks} tasks completed
-                            {project.deadline ? ` · Deadline ${project.deadline}` : ''}
+                            {project.completedTasks}/{project.totalTasks}{' '}
+                            {t('tasks completed', 'مهام مكتملة')}
+                            {project.deadline
+                              ? ` · ${t('Deadline', 'الموعد')} ${project.deadline}`
+                              : ''}
                           </span>
                           <span>{project.progress}%</span>
                         </div>
                         <ProgressBar value={project.progress} label={`${project.title} progress`} />
                       </div>
 
-                      <div className="space-y-2 rounded-lg border bg-background/40 p-3">
+                      <div className="space-y-2 rounded-lg border bg-surface-subtle/80 p-3">
                         <p className="text-xs font-medium text-muted-foreground">
-                          Project Milestones ({project.milestones.length})
+                          {t('Project Milestones', 'مراحل المشروع')} ({project.milestones.length})
                         </p>
                         {project.milestones.map((milestone) => (
                           <div
@@ -604,7 +648,7 @@ export function GoalsProjectsView(): React.JSX.Element {
                                     milestone.status === 'completed' ? 'pending' : 'completed',
                                 })
                               }
-                              className="flex items-center gap-2 text-left"
+                              className="flex items-center gap-2 text-start"
                             >
                               <CheckCircle2
                                 className={
@@ -653,7 +697,7 @@ export function GoalsProjectsView(): React.JSX.Element {
                         >
                           <Input
                             aria-label={`New milestone for ${project.title}`}
-                            placeholder="Add project milestone..."
+                            placeholder={t('Add project milestone...', 'أضف مرحلة للمشروع...')}
                             value={milestoneDraft}
                             onChange={(e) =>
                               setProjectMilestoneDrafts((prev) => ({
@@ -663,7 +707,7 @@ export function GoalsProjectsView(): React.JSX.Element {
                             }
                           />
                           <Button type="submit" size="sm" disabled={busy || !milestoneDraft.trim()}>
-                            Add
+                            {t('Add', 'إضافة')}
                           </Button>
                         </form>
                       </div>
@@ -680,7 +724,7 @@ export function GoalsProjectsView(): React.JSX.Element {
                             setEditProjectGoalIds(project.linkedGoals.map((g) => g.id));
                           }}
                         >
-                          Edit
+                          {t('Edit', 'تعديل')}
                         </Button>
                         <Button
                           variant="outline"
@@ -693,7 +737,9 @@ export function GoalsProjectsView(): React.JSX.Element {
                           }
                         >
                           <Archive className="h-3.5 w-3.5" />
-                          {project.status === 'archived' ? 'Restore' : 'Archive'}
+                          {project.status === 'archived'
+                            ? t('Restore', 'استعادة')
+                            : t('Archive', 'أرشفة')}
                         </Button>
                       </div>
                     </CardContent>
@@ -708,9 +754,12 @@ export function GoalsProjectsView(): React.JSX.Element {
       <Dialog open={editingGoal !== null} onOpenChange={(open) => !open && setEditingGoal(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Edit Goal</DialogTitle>
+            <DialogTitle>{t('Edit Goal', 'تعديل الهدف')}</DialogTitle>
             <DialogDescription>
-              Adjust title, target date, or measurable progress.
+              {t(
+                'Adjust title, target date, or measurable progress.',
+                'تعديل العنوان أو التاريخ المستهدف أو نسبة التقدّم.',
+              )}
             </DialogDescription>
           </DialogHeader>
           <form
@@ -757,11 +806,11 @@ export function GoalsProjectsView(): React.JSX.Element {
             <div className="flex justify-end gap-2">
               <DialogClose asChild>
                 <Button type="button" variant="outline">
-                  Cancel
+                  {t('Cancel', 'إلغاء')}
                 </Button>
               </DialogClose>
               <Button type="submit" disabled={busy}>
-                Save goal
+                {t('Save goal', 'حفظ الهدف')}
               </Button>
             </div>
           </form>
@@ -774,9 +823,12 @@ export function GoalsProjectsView(): React.JSX.Element {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Edit Project</DialogTitle>
+            <DialogTitle>{t('Edit Project', 'تعديل المشروع')}</DialogTitle>
             <DialogDescription>
-              Update project status, deadline, and linked goals.
+              {t(
+                'Update project status, deadline, and linked goals.',
+                'تحديث حالة المشروع والموعد النهائي والأهداف المرتبطة.',
+              )}
             </DialogDescription>
           </DialogHeader>
           <form
@@ -810,11 +862,11 @@ export function GoalsProjectsView(): React.JSX.Element {
                 value={editProjectStatus}
                 onChange={(e) => setEditProjectStatus(e.target.value as ProjectStatus)}
               >
-                <option value="planned">Planned</option>
-                <option value="active">Active</option>
-                <option value="on_hold">On hold</option>
-                <option value="completed">Completed</option>
-                <option value="archived">Archived</option>
+                <option value="planned">{t('Planned', 'مخطط')}</option>
+                <option value="active">{t('Active', 'نشط')}</option>
+                <option value="on_hold">{t('On hold', 'متوقف مؤقتاً')}</option>
+                <option value="completed">{t('Completed', 'مكتمل')}</option>
+                <option value="archived">{t('Archived', 'مؤرشف')}</option>
               </Select>
               <Input
                 aria-label="Edit project deadline"
@@ -842,11 +894,11 @@ export function GoalsProjectsView(): React.JSX.Element {
             <div className="flex justify-end gap-2">
               <DialogClose asChild>
                 <Button type="button" variant="outline">
-                  Cancel
+                  {t('Cancel', 'إلغاء')}
                 </Button>
               </DialogClose>
               <Button type="submit" disabled={busy}>
-                Save project
+                {t('Save project', 'حفظ المشروع')}
               </Button>
             </div>
           </form>

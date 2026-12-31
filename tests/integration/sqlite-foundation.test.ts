@@ -55,8 +55,10 @@ describe('SQLite foundation (integration)', () => {
   it('initializes defaults and persists settings and migrations across reopen', () => {
     expect(settingsService.get('theme')).toEqual({ value: 'system' });
     expect(settingsService.get('language')).toEqual({ value: 'en' });
+    expect(settingsService.get('sound')).toEqual({ value: 'on' });
     expect(settingsService.set('theme', 'dark')).toEqual({ key: 'theme', value: 'dark' });
     expect(settingsService.set('language', 'ar')).toEqual({ key: 'language', value: 'ar' });
+    expect(settingsService.set('sound', 'off')).toEqual({ key: 'sound', value: 'off' });
     expect(() => settingsService.set('theme', 'neon')).toThrowError(
       expect.objectContaining({ code: 'VALIDATION_ERROR' }),
     );

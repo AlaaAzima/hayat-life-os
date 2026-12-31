@@ -17,12 +17,14 @@ import { Input } from '@/components/ui/input';
 import { ProgressBar } from '@/components/ui/progress';
 import { Textarea } from '@/components/ui/textarea';
 import { useHayatStore } from '@/hooks/useHayatStore';
+import { tr } from '@/lib/i18n';
 
 export function MyLifeView(): React.JSX.Element {
   const {
     lifeAreas,
     lifeVisions,
     includeArchivedAreas,
+    language,
     busy,
     setIncludeArchivedAreas,
     createLifeArea,
@@ -31,6 +33,8 @@ export function MyLifeView(): React.JSX.Element {
     updateLifeVision,
     deleteLifeVision,
   } = useHayatStore();
+
+  const t = (en: string, ar: string): string => tr(language, en, ar);
 
   const [areaName, setAreaName] = useState('');
   const [areaDescription, setAreaDescription] = useState('');
@@ -121,12 +125,14 @@ export function MyLifeView(): React.JSX.Element {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-3xl font-semibold tracking-tight">My Life</h1>
-        <p className="text-sm text-muted-foreground">
-          Define the key areas of your life, their personal importance weights, and your personal
-          life vision.
+    <div className="flex flex-col gap-8">
+      <div className="border-b border-border pb-5">
+        <h1 className="text-3xl font-semibold tracking-tight">{t('My Life', 'حياتي')}</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {t(
+            'Define the key areas of your life, their personal importance weights, and your personal life vision.',
+            'حدّد مجالات حياتك الأساسية، وأوزان أهميتها، ورؤيتك الشخصية طويلة المدى.',
+          )}
         </p>
       </div>
 
@@ -135,19 +141,24 @@ export function MyLifeView(): React.JSX.Element {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Compass className="h-4 w-4 text-primary" />
-              New Life Area
+              {t('New Life Area', 'مجال حياة جديد')}
             </CardTitle>
-            <CardDescription>Categorize goals, projects, and tasks intentionally.</CardDescription>
+            <CardDescription>
+              {t(
+                'Categorize goals, projects, and tasks intentionally.',
+                'صنّف أهدافك ومشاريعك ومهامك بوضوح ونية.',
+              )}
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={(e) => void handleCreateArea(e)} className="flex flex-col gap-3">
               <div className="flex flex-col gap-1">
                 <label htmlFor="life-area-name" className="text-xs font-medium">
-                  Name
+                  {t('Name', 'الاسم')}
                 </label>
                 <Input
                   id="life-area-name"
-                  placeholder="e.g. Career, Health, Learning"
+                  placeholder={t('e.g. Career, Health, Learning', 'مثال: العمل، الصحة، التعلم')}
                   value={areaName}
                   onChange={(e) => setAreaName(e.target.value)}
                   required
@@ -156,18 +167,18 @@ export function MyLifeView(): React.JSX.Element {
               <div className="grid grid-cols-2 gap-2">
                 <div className="flex flex-col gap-1">
                   <label htmlFor="life-area-icon" className="text-xs font-medium">
-                    Icon / Tag
+                    {t('Icon / Tag', 'رمز / وسم')}
                   </label>
                   <Input
                     id="life-area-icon"
-                    placeholder="Optional"
+                    placeholder={t('Optional', 'اختياري')}
                     value={areaIcon}
                     onChange={(e) => setAreaIcon(e.target.value)}
                   />
                 </div>
                 <div className="flex flex-col gap-1">
                   <label htmlFor="life-area-weight" className="text-xs font-medium">
-                    Weight (0.5–10)
+                    {t('Weight (0.5–10)', 'الأهمية (0.5–10)')}
                   </label>
                   <Input
                     id="life-area-weight"
@@ -182,18 +193,21 @@ export function MyLifeView(): React.JSX.Element {
               </div>
               <div className="flex flex-col gap-1">
                 <label htmlFor="life-area-desc" className="text-xs font-medium">
-                  Description
+                  {t('Description', 'الوصف')}
                 </label>
                 <Textarea
                   id="life-area-desc"
-                  placeholder="What does thriving in this area mean?"
+                  placeholder={t(
+                    'What does thriving in this area mean?',
+                    'ماذا يعني الازدهار والنجاح في هذا المجال؟',
+                  )}
                   value={areaDescription}
                   onChange={(e) => setAreaDescription(e.target.value)}
                 />
               </div>
               <Button type="submit" disabled={busy || !areaName.trim()}>
                 <Plus className="h-4 w-4" />
-                Create life area
+                {t('Create life area', 'إنشاء مجال حياة')}
               </Button>
             </form>
           </CardContent>
@@ -201,25 +215,32 @@ export function MyLifeView(): React.JSX.Element {
 
         <div className="flex flex-col gap-4 lg:col-span-2">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold">Life Areas ({lifeAreas.length})</h2>
+            <h2 className="text-lg font-semibold">
+              {t('Life Areas', 'مجالات الحياة')} ({lifeAreas.length})
+            </h2>
             <Button
               variant="outline"
               size="sm"
               onClick={() => void setIncludeArchivedAreas(!includeArchivedAreas)}
             >
-              {includeArchivedAreas ? 'Hide archived' : 'Show archived'}
+              {includeArchivedAreas
+                ? t('Hide archived', 'إخفاء المؤرشفة')
+                : t('Show archived', 'عرض المؤرشفة')}
             </Button>
           </div>
 
           {lifeAreas.length === 0 ? (
             <EmptyState
-              title="No life areas configured"
-              description="Add at least one life area on the left before creating goals."
+              title={t('No life areas configured', 'لا توجد مجالات حياة بعد')}
+              description={t(
+                'Add at least one life area on the left before creating goals.',
+                'أضف مجال حياة واحداً على الأقل لربط أهدافك ومهامك به.',
+              )}
             />
           ) : (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {lifeAreas.map((area) => (
-                <Card key={area.id}>
+                <Card key={area.id} className="hayat-hover-row">
                   <CardHeader className="pb-3">
                     <div className="flex items-start justify-between gap-2">
                       <div>
@@ -232,9 +253,11 @@ export function MyLifeView(): React.JSX.Element {
                         ) : null}
                       </div>
                       <div className="flex items-center gap-1">
-                        <Badge variant="outline">Weight {area.importanceWeight}</Badge>
+                        <Badge variant="outline">
+                          {t('Weight', 'الوزن')} {area.importanceWeight}
+                        </Badge>
                         {area.status === 'archived' ? (
-                          <Badge variant="warning">Archived</Badge>
+                          <Badge variant="warning">{t('Archived', 'مؤرشف')}</Badge>
                         ) : null}
                       </div>
                     </div>
@@ -243,7 +266,8 @@ export function MyLifeView(): React.JSX.Element {
                     <div className="space-y-1">
                       <div className="flex justify-between text-xs text-muted-foreground">
                         <span>
-                          {area.activeGoalCount} active goals · {area.openTaskCount} open tasks
+                          {area.activeGoalCount} {t('active goals', 'أهداف نشطة')} ·{' '}
+                          {area.openTaskCount} {t('open tasks', 'مهام مفتوحة')}
                         </span>
                         <span>{area.averageGoalProgress}%</span>
                       </div>
@@ -260,7 +284,7 @@ export function MyLifeView(): React.JSX.Element {
                         onClick={() => openEditArea(area)}
                       >
                         <Pencil className="h-3.5 w-3.5" />
-                        Edit
+                        {t('Edit', 'تعديل')}
                       </Button>
                       <Button
                         variant="outline"
@@ -276,12 +300,12 @@ export function MyLifeView(): React.JSX.Element {
                         {area.status === 'archived' ? (
                           <>
                             <ArchiveRestore className="h-3.5 w-3.5" />
-                            Restore
+                            {t('Restore', 'استعادة')}
                           </>
                         ) : (
                           <>
                             <Archive className="h-3.5 w-3.5" />
-                            Archive
+                            {t('Archive', 'أرشفة')}
                           </>
                         )}
                       </Button>
@@ -294,24 +318,32 @@ export function MyLifeView(): React.JSX.Element {
         </div>
       </div>
 
-      <section aria-label="Life Vision" className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <section
+        aria-label={t('Life Vision', 'الرؤية الشخصية')}
+        className="grid grid-cols-1 gap-6 lg:grid-cols-3"
+      >
         <Card className="lg:col-span-1">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Sparkles className="h-4 w-4 text-primary" />
-              Personal Life Vision
+              {t('Personal Life Vision', 'الرؤية الشخصية')}
             </CardTitle>
-            <CardDescription>Articulate your long-term direction and principles.</CardDescription>
+            <CardDescription>
+              {t(
+                'Articulate your long-term direction and principles.',
+                'دوّن اتجاهك طويل المدى وقيمك الأساسية.',
+              )}
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={(e) => void handleCreateVision(e)} className="flex flex-col gap-3">
               <div className="flex flex-col gap-1">
                 <label htmlFor="vision-title" className="text-xs font-medium">
-                  Title
+                  {t('Title', 'العنوان')}
                 </label>
                 <Input
                   id="vision-title"
-                  placeholder="e.g. 3-Year Direction"
+                  placeholder={t('e.g. 3-Year Direction', 'مثال: رؤيتي خلال 3 سنوات')}
                   value={visionTitle}
                   onChange={(e) => setVisionTitle(e.target.value)}
                   required
@@ -319,11 +351,14 @@ export function MyLifeView(): React.JSX.Element {
               </div>
               <div className="flex flex-col gap-1">
                 <label htmlFor="vision-content" className="text-xs font-medium">
-                  Vision statement
+                  {t('Vision statement', 'نص الرؤية')}
                 </label>
                 <Textarea
                   id="vision-content"
-                  placeholder="Write what matters most across your life..."
+                  placeholder={t(
+                    'Write what matters most across your life...',
+                    'اكتب ما يهمك حقاً في حياتك ومبادئك...',
+                  )}
                   value={visionContent}
                   onChange={(e) => setVisionContent(e.target.value)}
                   required
@@ -331,22 +366,27 @@ export function MyLifeView(): React.JSX.Element {
               </div>
               <Button type="submit" disabled={busy || !visionTitle.trim() || !visionContent.trim()}>
                 <Plus className="h-4 w-4" />
-                Save vision
+                {t('Save vision', 'حفظ الرؤية')}
               </Button>
             </form>
           </CardContent>
         </Card>
 
         <div className="flex flex-col gap-4 lg:col-span-2">
-          <h2 className="text-lg font-semibold">Saved Visions ({lifeVisions.length})</h2>
+          <h2 className="text-lg font-semibold">
+            {t('Saved Visions', 'الرؤى المحفوظة')} ({lifeVisions.length})
+          </h2>
           {lifeVisions.length === 0 ? (
             <EmptyState
-              title="No life vision written yet"
-              description="Capture a vision statement to anchor your annual and quarterly goals."
+              title={t('No life vision written yet', 'لم تُكتب رؤية شخصية بعد')}
+              description={t(
+                'Capture a vision statement to anchor your annual and quarterly goals.',
+                'دوّن رؤيتك لترتكز عليها أهدافك السنوية والربع سنوية.',
+              )}
             />
           ) : (
             lifeVisions.map((vision) => (
-              <Card key={vision.id}>
+              <Card key={vision.id} className="hayat-hover-row">
                 <CardHeader className="flex flex-row items-start justify-between gap-2 pb-2">
                   <CardTitle>{vision.title}</CardTitle>
                   <div className="flex gap-2">
@@ -360,7 +400,7 @@ export function MyLifeView(): React.JSX.Element {
                       }}
                     >
                       <Pencil className="h-3.5 w-3.5" />
-                      Edit
+                      {t('Edit', 'تعديل')}
                     </Button>
                     <Button
                       variant="destructive"
@@ -368,12 +408,12 @@ export function MyLifeView(): React.JSX.Element {
                       onClick={() => setDeletingVision(vision)}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
-                      Delete
+                      {t('Delete', 'حذف')}
                     </Button>
                   </div>
                 </CardHeader>
                 <CardContent>
-                  <p className="whitespace-pre-wrap text-sm text-muted-foreground">
+                  <p className="whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">
                     {vision.content}
                   </p>
                 </CardContent>
@@ -386,8 +426,13 @@ export function MyLifeView(): React.JSX.Element {
       <Dialog open={editingArea !== null} onOpenChange={(open) => !open && setEditingArea(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Edit Life Area</DialogTitle>
-            <DialogDescription>Update life area metadata and importance weight.</DialogDescription>
+            <DialogTitle>{t('Edit Life Area', 'تعديل مجال الحياة')}</DialogTitle>
+            <DialogDescription>
+              {t(
+                'Update life area metadata and importance weight.',
+                'تحديث بيانات مجال الحياة ووزن الأهمية.',
+              )}
+            </DialogDescription>
           </DialogHeader>
           <form onSubmit={(e) => void handleSaveArea(e)} className="mt-4 flex flex-col gap-3">
             <Input
@@ -399,7 +444,7 @@ export function MyLifeView(): React.JSX.Element {
             <div className="grid grid-cols-2 gap-2">
               <Input
                 aria-label="Edit life area icon"
-                placeholder="Icon"
+                placeholder={t('Icon', 'الرمز')}
                 value={editAreaIcon}
                 onChange={(e) => setEditAreaIcon(e.target.value)}
               />
@@ -421,11 +466,11 @@ export function MyLifeView(): React.JSX.Element {
             <div className="flex justify-end gap-2">
               <DialogClose asChild>
                 <Button type="button" variant="outline">
-                  Cancel
+                  {t('Cancel', 'إلغاء')}
                 </Button>
               </DialogClose>
               <Button type="submit" disabled={busy || !editAreaName.trim()}>
-                Save changes
+                {t('Save changes', 'حفظ التغييرات')}
               </Button>
             </div>
           </form>
@@ -438,8 +483,10 @@ export function MyLifeView(): React.JSX.Element {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Edit Life Vision</DialogTitle>
-            <DialogDescription>Refine your personal direction statement.</DialogDescription>
+            <DialogTitle>{t('Edit Life Vision', 'تعديل الرؤية الشخصية')}</DialogTitle>
+            <DialogDescription>
+              {t('Refine your personal direction statement.', 'تعديل وتحسين نص الرؤية.')}
+            </DialogDescription>
           </DialogHeader>
           <form onSubmit={(e) => void handleSaveVision(e)} className="mt-4 flex flex-col gap-3">
             <Input
@@ -457,11 +504,11 @@ export function MyLifeView(): React.JSX.Element {
             <div className="flex justify-end gap-2">
               <DialogClose asChild>
                 <Button type="button" variant="outline">
-                  Cancel
+                  {t('Cancel', 'إلغاء')}
                 </Button>
               </DialogClose>
               <Button type="submit" disabled={busy}>
-                Save vision
+                {t('Save vision', 'حفظ الرؤية')}
               </Button>
             </div>
           </form>
@@ -474,14 +521,17 @@ export function MyLifeView(): React.JSX.Element {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Delete Life Vision</DialogTitle>
+            <DialogTitle>{t('Delete Life Vision', 'حذف الرؤية الشخصية')}</DialogTitle>
             <DialogDescription>
-              Are you sure you want to delete "{deletingVision?.title}"? This cannot be undone.
+              {t(
+                `Are you sure you want to delete "${deletingVision?.title}"? This cannot be undone.`,
+                `هل أنت متأكد من حذف "${deletingVision?.title}"؟ لا يمكن التراجع عن هذا الإجراء.`,
+              )}
             </DialogDescription>
           </DialogHeader>
           <div className="mt-4 flex justify-end gap-2">
             <DialogClose asChild>
-              <Button variant="outline">Cancel</Button>
+              <Button variant="outline">{t('Cancel', 'إلغاء')}</Button>
             </DialogClose>
             <Button
               variant="destructive"
@@ -496,7 +546,7 @@ export function MyLifeView(): React.JSX.Element {
                 }
               }}
             >
-              Delete
+              {t('Delete', 'حذف')}
             </Button>
           </div>
         </DialogContent>

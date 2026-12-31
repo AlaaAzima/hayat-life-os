@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { ProgressBar } from '@/components/ui/progress';
 import { Select } from '@/components/ui/select';
 import { useHayatStore } from '@/hooks/useHayatStore';
+import { labelValue, tr } from '@/lib/i18n';
 
 function localToday(): string {
   const now = new Date();
@@ -24,6 +25,7 @@ export function HabitsView(): React.JSX.Element {
     routines,
     lifeAreas,
     includeArchivedHabits,
+    language,
     busy,
     setIncludeArchivedHabits,
     createHabit,
@@ -32,6 +34,8 @@ export function HabitsView(): React.JSX.Element {
     createRoutine,
     deleteRoutine,
   } = useHayatStore();
+
+  const t = (en: string, ar: string): string => tr(language, en, ar);
 
   const activeAreas = lifeAreas.filter((area) => area.status === 'active');
   const today = localToday();
@@ -75,13 +79,17 @@ export function HabitsView(): React.JSX.Element {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="flex flex-col gap-8">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-5">
         <div>
-          <h1 className="text-3xl font-semibold tracking-tight">Habits & Routines</h1>
-          <p className="text-sm text-muted-foreground">
-            Track daily commitments, recurrence-aware streaks, completion rates, and morning/evening
-            routines.
+          <h1 className="text-3xl font-semibold tracking-tight">
+            {t('Habits & Routines', 'العادات والروتين')}
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {t(
+              'Track daily commitments, recurrence-aware streaks, completion rates, and morning/evening routines.',
+              'تابع التزاماتك اليومية وسلاسل الاستمرارية ومعدلات الإنجاز والروتين الصباحي والمسائي.',
+            )}
           </p>
         </div>
         <Button
@@ -89,7 +97,9 @@ export function HabitsView(): React.JSX.Element {
           size="sm"
           onClick={() => void setIncludeArchivedHabits(!includeArchivedHabits)}
         >
-          {includeArchivedHabits ? 'Hide archived' : 'Show archived'}
+          {includeArchivedHabits
+            ? t('Hide archived', 'إخفاء المؤرشفة')
+            : t('Show archived', 'عرض المؤرشفة')}
         </Button>
       </div>
 
@@ -97,18 +107,23 @@ export function HabitsView(): React.JSX.Element {
         <div className="flex flex-col gap-6 lg:col-span-1">
           <Card>
             <CardHeader>
-              <CardTitle>New Habit</CardTitle>
-              <CardDescription>Configure recurrence and custom tracking units.</CardDescription>
+              <CardTitle>{t('New Habit', 'عادة جديدة')}</CardTitle>
+              <CardDescription>
+                {t(
+                  'Configure recurrence and custom tracking units.',
+                  'حدّد نمط التكرار ووحدة القياس المناسبة.',
+                )}
+              </CardDescription>
             </CardHeader>
             <CardContent>
               <form onSubmit={(e) => void handleCreateHabit(e)} className="flex flex-col gap-3">
                 <div className="flex flex-col gap-1">
                   <label htmlFor="habit-name" className="text-xs font-medium">
-                    Habit Name
+                    {t('Habit Name', 'اسم العادة')}
                   </label>
                   <Input
                     id="habit-name"
-                    placeholder="e.g. Quran reading, Exercise"
+                    placeholder={t('e.g. Quran reading, Exercise', 'مثال: ورد يومي، رياضة')}
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     required
@@ -117,28 +132,28 @@ export function HabitsView(): React.JSX.Element {
                 <div className="grid grid-cols-2 gap-2">
                   <div className="flex flex-col gap-1">
                     <label htmlFor="habit-recurrence" className="text-xs font-medium">
-                      Recurrence
+                      {t('Recurrence', 'التكرار')}
                     </label>
                     <Select
                       id="habit-recurrence"
                       value={recurrenceRule}
                       onChange={(e) => setRecurrenceRule(e.target.value as HabitRecurrenceRule)}
                     >
-                      <option value="daily">Daily</option>
-                      <option value="weekdays">Weekdays</option>
-                      <option value="weekends">Weekends</option>
+                      <option value="daily">{t('Daily', 'يومياً')}</option>
+                      <option value="weekdays">{t('Weekdays', 'أيام العمل')}</option>
+                      <option value="weekends">{t('Weekends', 'نهاية الأسبوع')}</option>
                     </Select>
                   </div>
                   <div className="flex flex-col gap-1">
                     <label htmlFor="habit-area" className="text-xs font-medium">
-                      Life Area
+                      {t('Life Area', 'مجال الحياة')}
                     </label>
                     <Select
                       id="habit-area"
                       value={lifeAreaId}
                       onChange={(e) => setLifeAreaId(e.target.value)}
                     >
-                      <option value="">General</option>
+                      <option value="">{t('General', 'عام')}</option>
                       {activeAreas.map((area) => (
                         <option key={area.id} value={area.id}>
                           {area.name}
@@ -150,7 +165,7 @@ export function HabitsView(): React.JSX.Element {
                 <div className="grid grid-cols-2 gap-2">
                   <div className="flex flex-col gap-1">
                     <label htmlFor="habit-target" className="text-xs font-medium">
-                      Target
+                      {t('Target', 'الهدف')}
                     </label>
                     <Input
                       id="habit-target"
@@ -162,11 +177,11 @@ export function HabitsView(): React.JSX.Element {
                   </div>
                   <div className="flex flex-col gap-1">
                     <label htmlFor="habit-unit" className="text-xs font-medium">
-                      Unit
+                      {t('Unit', 'الوحدة')}
                     </label>
                     <Input
                       id="habit-unit"
-                      placeholder="check / pages / min"
+                      placeholder={t('check / pages / min', 'مرة / صفحات / دقيقة')}
                       value={unit}
                       onChange={(e) => setUnit(e.target.value)}
                     />
@@ -174,7 +189,7 @@ export function HabitsView(): React.JSX.Element {
                 </div>
                 <Button type="submit" disabled={busy || !name.trim()}>
                   <Plus className="h-4 w-4" />
-                  Create habit
+                  {t('Create habit', 'إنشاء العادة')}
                 </Button>
               </form>
             </CardContent>
@@ -184,17 +199,20 @@ export function HabitsView(): React.JSX.Element {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Layers className="h-4 w-4 text-primary" />
-                New Routine
+                {t('New Routine', 'روتين جديد')}
               </CardTitle>
               <CardDescription>
-                Group habits into morning, evening, or custom routines.
+                {t(
+                  'Group habits into morning, evening, or custom routines.',
+                  'اجمع العادات داخل روتين صباحي أو مسائي أو مخصص.',
+                )}
               </CardDescription>
             </CardHeader>
             <CardContent>
               <form onSubmit={(e) => void handleCreateRoutine(e)} className="flex flex-col gap-3">
                 <Input
                   aria-label="Routine name"
-                  placeholder="Morning Foundation"
+                  placeholder={t('Morning Foundation', 'الروتين الصباحي')}
                   value={routineName}
                   onChange={(e) => setRoutineName(e.target.value)}
                   required
@@ -204,9 +222,9 @@ export function HabitsView(): React.JSX.Element {
                   value={routineType}
                   onChange={(e) => setRoutineType(e.target.value as RoutineType)}
                 >
-                  <option value="morning">Morning</option>
-                  <option value="evening">Evening</option>
-                  <option value="custom">Custom</option>
+                  <option value="morning">{t('Morning', 'صباحي')}</option>
+                  <option value="evening">{t('Evening', 'مسائي')}</option>
+                  <option value="custom">{t('Custom', 'مخصص')}</option>
                 </Select>
                 {habits.length > 0 ? (
                   <div className="flex max-h-32 flex-col gap-1 overflow-y-auto rounded-md border p-2 text-xs">
@@ -229,7 +247,7 @@ export function HabitsView(): React.JSX.Element {
                   </div>
                 ) : null}
                 <Button type="submit" variant="outline" disabled={busy || !routineName.trim()}>
-                  Create routine
+                  {t('Create routine', 'إنشاء الروتين')}
                 </Button>
               </form>
             </CardContent>
@@ -238,32 +256,41 @@ export function HabitsView(): React.JSX.Element {
 
         <div className="flex flex-col gap-6 lg:col-span-2">
           <div className="flex flex-col gap-3">
-            <h2 className="text-lg font-semibold">Habits ({habits.length})</h2>
+            <h2 className="text-lg font-semibold">
+              {t('Habits', 'العادات')} ({habits.length})
+            </h2>
             {habits.length === 0 ? (
               <EmptyState
-                title="No habits created yet"
-                description="Create your first daily or weekly habit on the left to start tracking streaks."
+                title={t('No habits created yet', 'لم تُنشأ عادات بعد')}
+                description={t(
+                  'Create your first daily or weekly habit on the left to start tracking streaks.',
+                  'أضف عادتك الأولى لبدء تتبع السلاسل ونسبة الالتزام.',
+                )}
               />
             ) : (
               habits.map((habit) => (
-                <Card key={habit.id}>
+                <Card key={habit.id} className="hayat-hover-row">
                   <CardHeader className="pb-2">
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
                         <CardTitle>{habit.name}</CardTitle>
                         <CardDescription>
-                          {habit.recurrenceRule} · Target {habit.targetValue} {habit.unit}
+                          {labelValue(language, habit.recurrenceRule)} · {t('Target', 'الهدف')}{' '}
+                          {habit.targetValue} {habit.unit}
                           {habit.lifeAreaName ? ` · ${habit.lifeAreaName}` : ''}
                         </CardDescription>
                       </div>
                       <div className="flex flex-wrap gap-1.5">
                         <Badge variant="primary">
                           <Flame className="h-3 w-3" />
-                          Streak {habit.currentStreak} (Best {habit.bestStreak})
+                          {t('Streak', 'السلسلة')} {habit.currentStreak} ({t('Best', 'الأعلى')}{' '}
+                          {habit.bestStreak})
                         </Badge>
-                        <Badge variant="outline">Rate {habit.completionRate}%</Badge>
+                        <Badge variant="outline">
+                          {t('Rate', 'المعدل')} {habit.completionRate}%
+                        </Badge>
                         {habit.status === 'archived' ? (
-                          <Badge variant="warning">Archived</Badge>
+                          <Badge variant="warning">{t('Archived', 'مؤرشف')}</Badge>
                         ) : null}
                       </div>
                     </div>
@@ -272,11 +299,14 @@ export function HabitsView(): React.JSX.Element {
                     <ProgressBar value={habit.completionRate} label={`${habit.name} consistency`} />
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="text-xs text-muted-foreground">
-                        {habit.isScheduledToday ? 'Scheduled today' : 'Not scheduled today'}
+                        {habit.isScheduledToday
+                          ? t('Scheduled today', 'مجدولة اليوم')
+                          : t('Not scheduled today', 'غير مجدولة اليوم')}
                       </span>
                       <div className="flex gap-2">
                         <Button
                           size="sm"
+                          sound="complete"
                           variant={habit.todayCompleted ? 'secondary' : 'default'}
                           disabled={busy}
                           onClick={() =>
@@ -288,7 +318,9 @@ export function HabitsView(): React.JSX.Element {
                           }
                         >
                           <CheckCircle2 className="h-3.5 w-3.5" />
-                          {habit.todayCompleted ? 'Completed Today' : 'Complete Today'}
+                          {habit.todayCompleted
+                            ? t('Completed Today', 'تمت اليوم')
+                            : t('Complete Today', 'إتمام اليوم')}
                         </Button>
                         <Button
                           size="sm"
@@ -301,7 +333,9 @@ export function HabitsView(): React.JSX.Element {
                           }
                         >
                           <Archive className="h-3.5 w-3.5" />
-                          {habit.status === 'archived' ? 'Restore' : 'Archive'}
+                          {habit.status === 'archived'
+                            ? t('Restore', 'استعادة')
+                            : t('Archive', 'أرشفة')}
                         </Button>
                       </div>
                     </div>
@@ -313,16 +347,18 @@ export function HabitsView(): React.JSX.Element {
 
           {routines.length > 0 ? (
             <div className="flex flex-col gap-3">
-              <h2 className="text-lg font-semibold">Routines ({routines.length})</h2>
+              <h2 className="text-lg font-semibold">
+                {t('Routines', 'الروتينات')} ({routines.length})
+              </h2>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 {routines.map((routine) => (
-                  <Card key={routine.id}>
+                  <Card key={routine.id} className="hayat-hover-row">
                     <CardHeader className="flex flex-row items-start justify-between pb-2">
                       <div>
                         <CardTitle>{routine.name}</CardTitle>
                         <CardDescription>
-                          {routine.routineType} · {routine.completedCount}/{routine.totalCount} done
-                          today
+                          {labelValue(language, routine.routineType)} · {routine.completedCount}/
+                          {routine.totalCount} {t('done today', 'مكتمل اليوم')}
                         </CardDescription>
                       </div>
                       <Button
@@ -343,7 +379,7 @@ export function HabitsView(): React.JSX.Element {
                             {h.name}
                           </span>
                           <Badge variant={h.todayCompleted ? 'success' : 'outline'}>
-                            {h.todayCompleted ? 'Done' : 'Pending'}
+                            {h.todayCompleted ? t('Done', 'تمت') : t('Pending', 'متبقية')}
                           </Badge>
                         </div>
                       ))}

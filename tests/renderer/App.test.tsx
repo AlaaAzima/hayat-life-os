@@ -205,20 +205,22 @@ function createMockApi(overrides: Partial<HayatApi> = {}): HayatApi {
     getSystemStatus: vi.fn(async () => ({ ok: true as const, data: status })),
     getSetting: vi.fn(async (key) => ({
       ok: true as const,
-      data: { value: key === 'language' ? 'en' : 'system' },
+      data: { value: key === 'language' ? 'en' : key === 'sound' ? 'on' : 'system' },
     })),
     setSetting: vi.fn(async (key, value) => ({
       ok: true as const,
       data:
         key === 'language'
           ? { key: 'language' as const, value: value === 'ar' ? ('ar' as const) : ('en' as const) }
-          : {
-              key: 'theme' as const,
-              value:
-                value === 'dark' || value === 'light' || value === 'system'
-                  ? value
-                  : ('dark' as const),
-            },
+          : key === 'sound'
+            ? { key: 'sound' as const, value: value === 'off' ? ('off' as const) : ('on' as const) }
+            : {
+                key: 'theme' as const,
+                value:
+                  value === 'dark' || value === 'light' || value === 'system'
+                    ? value
+                    : ('dark' as const),
+              },
     })),
     createBackup: vi.fn(async () => ({
       ok: false as const,
@@ -391,6 +393,7 @@ describe('HAYAT App Shell & P1/P2 UI', () => {
       status: null,
       theme: null,
       language: 'en',
+      soundEnabled: true,
       lastBackup: null,
       overview: null,
       lifeAreas: [],
@@ -432,8 +435,9 @@ describe('HAYAT App Shell & P1/P2 UI', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
     await waitFor(() => {
-      expect(screen.getByText('HAYAT 0.1.0')).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Settings & Data' })).toBeInTheDocument();
     });
+    expect(screen.queryByText(/Database path/i)).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'dark' }));
     await waitFor(() => {
@@ -519,6 +523,34 @@ describe('HAYAT App Shell & P1/P2 UI', () => {
       expect(document.documentElement.lang).toBe('ar');
     });
     expect(screen.getByRole('heading', { name: 'إزاي تستخدم التطبيق كاملاً' })).toBeInTheDocument();
+
+    fireEvent.click(nav.getByRole('button', { name: 'لوحة التحكم' }));
+    expect(screen.getByRole('heading', { name: 'لوحة التحكم' })).toBeInTheDocument();
+
+    fireEvent.click(nav.getByRole('button', { name: 'المهام وصندوق الوارد' }));
+    expect(screen.getByRole('heading', { name: 'المهام وصندوق الوارد الذكي' })).toBeInTheDocument();
+
+    fireEvent.click(nav.getByRole('button', { name: 'العافية الرقمية' }));
+    expect(screen.getByRole('heading', { name: 'العافية الرقمية' })).toBeInTheDocument();
+
+    fireEvent.click(nav.getByRole('button', { name: 'اليوميات والتأمل' }));
+    expect(screen.getByRole('heading', { name: 'اليوميات والتأمل' })).toBeInTheDocument();
+
+    fireEvent.click(nav.getByRole('button', { name: 'التحليلات والإحصائيات' }));
+    expect(screen.getByRole('heading', { name: 'التحليلات والإحصائيات' })).toBeInTheDocument();
+
+    fireEvent.click(nav.getByRole('button', { name: 'المساعد الذكي' }));
+    expect(
+      screen.getByRole('heading', { name: 'المساعد الذكي وبروتوكول MCP' }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(nav.getByRole('button', { name: 'الإعدادات' }));
+    expect(screen.getByRole('heading', { name: 'الإعدادات والبيانات' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'كتم أصوات التفاعل' }));
+    await waitFor(() => {
+      expect(mockApi.setSetting).toHaveBeenCalledWith('sound', 'off');
+    });
   });
 
   it('applies OS dark mode when theme is system and syncs theme on restore', async () => {
@@ -545,6 +577,9 @@ describe('HAYAT App Shell & P1/P2 UI', () => {
     const getSettingMock = vi.fn<HayatApi['getSetting']>().mockImplementation(async (key) => {
       if (key === 'language') {
         return { ok: true, data: { value: 'en' } };
+      }
+      if (key === 'sound') {
+        return { ok: true, data: { value: 'on' } };
       }
       themeCalls += 1;
       return { ok: true, data: { value: themeCalls === 1 ? 'system' : 'light' } };

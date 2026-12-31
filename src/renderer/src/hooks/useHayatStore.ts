@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import {
   LanguageSchema,
+  SoundSchema,
   ThemeSchema,
   type AiStateResponse,
   type AnalyticsReport,
@@ -26,7 +27,9 @@ import {
   type WellbeingOverview,
 } from '@shared/ipc/contracts';
 import type { IPC_CHANNELS } from '@shared/ipc/channels';
+import { localizeNotice } from '@/lib/i18n';
 import { getHayatApi } from '@/lib/ipc';
+import { playUiSound, setSoundEnabledState } from '@/lib/sound';
 
 export type NavSection =
   | 'command'
@@ -78,6 +81,7 @@ interface HayatState {
   status: AppSystemStatus | null;
   theme: Theme | null;
   language: Language;
+  soundEnabled: boolean;
   lastBackup: BackupCreateResponse | null;
 
   overview: OverviewSummary | null;
@@ -125,6 +129,7 @@ interface HayatState {
 
   setTheme: (value: Theme) => Promise<void>;
   setLanguage: (value: Language) => Promise<void>;
+  setSoundEnabled: (enabled: boolean) => Promise<void>;
   createBackup: (destinationPath: string) => Promise<void>;
   restoreBackup: (filePath: string) => Promise<void>;
 
@@ -397,7 +402,11 @@ export const useHayatStore = create<HayatState>((set, get) => {
         return false;
       }
       await fetchDomainState();
-      set({ busy: false, notice: successMessage });
+      playUiSound('complete');
+      set((state) => ({
+        busy: false,
+        notice: localizeNotice(state.language, successMessage),
+      }));
       return true;
     } catch (error) {
       set({
@@ -429,6 +438,7 @@ export const useHayatStore = create<HayatState>((set, get) => {
     status: null,
     theme: null,
     language: 'en',
+    soundEnabled: true,
     lastBackup: null,
 
     overview: null,
@@ -455,7 +465,10 @@ export const useHayatStore = create<HayatState>((set, get) => {
     ai: null,
     activeAiConversationId: null,
 
-    setActiveSection: (activeSection) => set({ activeSection }),
+    setActiveSection: (activeSection) => {
+      playUiSound('soft');
+      set({ activeSection });
+    },
     toggleSidebar: () => set((state) => ({ sidebarCollapsed: !state.sidebarCollapsed })),
     setTaskView: (taskView) => {
       set({ taskView });
@@ -508,10 +521,11 @@ export const useHayatStore = create<HayatState>((set, get) => {
       set({ loading: true, error: null, notice: null });
       try {
         const api = getHayatApi();
-        const [statusRes, themeRes, languageRes] = await Promise.all([
+        const [statusRes, themeRes, languageRes, soundRes] = await Promise.all([
           api.getSystemStatus(),
           api.getSetting('theme'),
           api.getSetting('language'),
+          api.getSetting('sound'),
         ]);
         if (!statusRes.ok) {
           set({ loading: false, error: formatError(statusRes.error) });
@@ -525,10 +539,14 @@ export const useHayatStore = create<HayatState>((set, get) => {
         const parsedLanguage = languageRes.ok
           ? LanguageSchema.safeParse(languageRes.data.value)
           : null;
+        const parsedSound = soundRes.ok ? SoundSchema.safeParse(soundRes.data.value) : null;
+        const nextSound = parsedSound?.success ? parsedSound.data !== 'off' : true;
+        setSoundEnabledState(nextSound);
         set({
           status: statusRes.data,
           theme: parsedTheme.success ? parsedTheme.data : 'system',
           language: parsedLanguage?.success ? parsedLanguage.data : 'en',
+          soundEnabled: nextSound,
         });
         await fetchDomainState();
         set({ loading: false });
@@ -559,7 +577,11 @@ export const useHayatStore = create<HayatState>((set, get) => {
           return;
         }
         if (result.data.key === 'theme') {
-          set({ busy: false, theme: result.data.value, notice: 'Theme preference saved.' });
+          set((state) => ({
+            busy: false,
+            theme: result.data.value as Theme,
+            notice: localizeNotice(state.language, 'Theme preference saved.'),
+          }));
         }
       } catch (error) {
         set({
@@ -595,6 +617,35 @@ export const useHayatStore = create<HayatState>((set, get) => {
       }
     },
 
+    setSoundEnabled: async (enabled) => {
+      const value = enabled ? 'on' : 'off';
+      setSoundEnabledState(enabled);
+      set({ soundEnabled: enabled });
+      if (enabled) {
+        playUiSound('complete');
+      }
+      try {
+        const result = await getHayatApi().setSetting('sound', value);
+        if (result.ok && result.data.key === 'sound') {
+          const isOn = result.data.value === 'on';
+          setSoundEnabledState(isOn);
+          set({
+            soundEnabled: isOn,
+            notice:
+              get().language === 'ar'
+                ? isOn
+                  ? 'تم تفعيل أصوات التفاعل.'
+                  : 'تم كتم أصوات التفاعل.'
+                : isOn
+                  ? 'Interaction sounds enabled.'
+                  : 'Interaction sounds muted.',
+          });
+        }
+      } catch {
+        // Keep local toggle responsive
+      }
+    },
+
     createBackup: async (destinationPath) => {
       set({ busy: true, error: null, notice: null });
       try {
@@ -603,11 +654,14 @@ export const useHayatStore = create<HayatState>((set, get) => {
           set({ busy: false, error: formatError(result.error) });
           return;
         }
-        set({
+        set((state) => ({
           busy: false,
           lastBackup: result.data,
-          notice: `Backup created (${result.data.sizeBytes} bytes).`,
-        });
+          notice:
+            state.language === 'ar'
+              ? `تم إنشاء النسخة الاحتياطية (${result.data.sizeBytes} بايت).`
+              : `Backup created (${result.data.sizeBytes} bytes).`,
+        }));
       } catch (error) {
         set({
           busy: false,
@@ -624,23 +678,30 @@ export const useHayatStore = create<HayatState>((set, get) => {
           set({ busy: false, error: formatError(result.error) });
           return;
         }
-        const [statusRes, themeRes, languageRes] = await Promise.all([
+        const [statusRes, themeRes, languageRes, soundRes] = await Promise.all([
           getHayatApi().getSystemStatus(),
           getHayatApi().getSetting('theme'),
           getHayatApi().getSetting('language'),
+          getHayatApi().getSetting('sound'),
         ]);
         const parsedTheme = themeRes.ok ? ThemeSchema.safeParse(themeRes.data.value) : null;
         const parsedLanguage = languageRes.ok
           ? LanguageSchema.safeParse(languageRes.data.value)
           : null;
+        const parsedSound = soundRes.ok ? SoundSchema.safeParse(soundRes.data.value) : null;
         await fetchDomainState();
-        set((state) => ({
-          busy: false,
-          notice: 'Backup restored and verified.',
-          status: statusRes.ok ? statusRes.data : state.status,
-          theme: parsedTheme?.success ? parsedTheme.data : state.theme,
-          language: parsedLanguage?.success ? parsedLanguage.data : state.language,
-        }));
+        set((state) => {
+          const nextSound = parsedSound?.success ? parsedSound.data !== 'off' : state.soundEnabled;
+          setSoundEnabledState(nextSound);
+          return {
+            busy: false,
+            notice: localizeNotice(state.language, 'Backup restored and verified.'),
+            status: statusRes.ok ? statusRes.data : state.status,
+            theme: parsedTheme?.success ? parsedTheme.data : state.theme,
+            language: parsedLanguage?.success ? parsedLanguage.data : state.language,
+            soundEnabled: nextSound,
+          };
+        });
       } catch (error) {
         set({
           busy: false,
@@ -715,11 +776,14 @@ export const useHayatStore = create<HayatState>((set, get) => {
           set({ busy: false, error: formatError(result.error) });
           return false;
         }
-        set({
+        set((state) => ({
           busy: false,
           planProposal: result.data,
-          notice: `Generated schedule proposal (${result.data.proposedBlocks.length} blocks). Review and approve to save.`,
-        });
+          notice:
+            state.language === 'ar'
+              ? `تم توليد الخطة المقترحة (${result.data.proposedBlocks.length} كتل وقت). راجعها واعتمدها للحفظ.`
+              : `Generated schedule proposal (${result.data.proposedBlocks.length} blocks). Review and approve to save.`,
+        }));
         return true;
       } catch (error) {
         set({
@@ -786,7 +850,10 @@ export const useHayatStore = create<HayatState>((set, get) => {
         }
         set({ activeAiConversationId: result.data.id });
         await fetchDomainState();
-        set({ busy: false, notice: 'New AI session started.' });
+        set((state) => ({
+          busy: false,
+          notice: localizeNotice(state.language, 'New AI session started.'),
+        }));
         return true;
       } catch (error) {
         set({
