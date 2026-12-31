@@ -4,14 +4,15 @@
 
 ## Verified repository state
 
-- Branch `main` contains P0 foundation, P1 core domain, P2 execution, P3 Dashboard/Analytics, and P4 AI Assistant & MCP modules: Electron + Vite + React + TypeScript + Tailwind CSS + Recharts + MCP TypeScript SDK + Drizzle ORM/SQLite + Zod + Vitest + Playwright.
+- Branch `main` contains all planned `docs/SRS.md` modules through P0–P4 plus Digital Wellbeing, Journal & Reflection, bilingual Arabic/English (`en`/`ar` RTL/LTR) support, and the built-in How-To Guide: Electron + Vite + React + TypeScript + Tailwind CSS + Recharts + MCP TypeScript SDK + Drizzle ORM/SQLite + Zod + Vitest + Playwright.
 - Implemented layers & slices:
-  - Main-process SQLite (`better-sqlite3`, WAL mode, foreign keys) + Drizzle migrations (`drizzle/0000_init.sql`, `drizzle/0001_p1_core_domain.sql`, `drizzle/0002_p2_planner_focus_habits.sql`, `drizzle/0003_p4_ai_mcp.sql`), resolved via `resolveMigrationsFolder` in `src/main/db/migrate.ts`.
-  - Preload `window.hayatApi` (`v1`) in `src/preload/api.ts` exposing allowlisted IPC channels across foundation (`app:*`, `settings:*`, `backup:*`), P1 core domain (`overview:*`, `life:*`, `goals:*`, `projects:*`, `tasks:*`), P2 execution (`planner:*`, `focus:*`, `habits:*`, `routines:*`), P3 analytics (`analytics:getReport`), and P4 AI & MCP (`ai:*`).
+  - Main-process SQLite (`better-sqlite3`, WAL mode, foreign keys) + Drizzle migrations (`drizzle/0000_init.sql`, `drizzle/0001_p1_core_domain.sql`, `drizzle/0002_p2_planner_focus_habits.sql`, `drizzle/0003_p4_ai_mcp.sql`, `drizzle/0004_wellbeing_journal.sql`), resolved via `resolveMigrationsFolder` in `src/main/db/migrate.ts`.
+  - Preload `window.hayatApi` (`v1`) in `src/preload/api.ts` exposing allowlisted IPC channels across foundation (`app:*`, `settings:*`, `backup:*`), P1 core domain (`overview:*`, `life:*`, `goals:*`, `projects:*`, `tasks:*`), P2 execution (`planner:*`, `focus:*`, `habits:*`, `routines:*`), P3 analytics (`analytics:getReport`), P4 AI & MCP (`ai:*`), Digital Wellbeing (`wellbeing:*`), and Journal & Reflection (`journal:*`).
   - Zod-validated IPC dispatch in `src/main/ipc/register.ts` with origin validation (`src/main/security/navigation.ts`, `src/main/security/ipc.ts`), OS `safeStorage` secret encryption (`src/main/security/secrets.ts`), and structured error mapping (`src/main/db/errors.ts`).
-  - In-process MCP Server + Client host (`src/main/mcp/hayat-mcp-server.ts`) delegating strictly to application services, orchestrated by `AiService` (`src/main/services/ai.service.ts`) with explicit user approval and `audit_logs`.
-  - Desktop App Shell (`src/renderer/src/components/layout/AppShell.tsx`) and views (`CommandCenterView`, `MyLifeView`, `GoalsProjectsView`, `PlannerView`, `TasksInboxView`, `HabitsView`, `FocusView`, `AnalyticsView`, `AiAssistantView`, `SettingsView`) backed by `useHayatStore` (`src/renderer/src/hooks/useHayatStore.ts`).
-- Remaining `docs/SRS.md` modules (Digital Wellbeing, Journal & Reflection) are **not yet implemented**.
+  - In-process MCP Server + Client host (`src/main/mcp/hayat-mcp-server.ts`, 19 tools) delegating strictly to application services, orchestrated by `AiService` (`src/main/services/ai.service.ts`) with explicit user approval and `audit_logs`.
+  - Desktop App Shell (`src/renderer/src/components/layout/AppShell.tsx`) with English/Arabic (`en`/`ar`, LTR/RTL) UI support (`src/renderer/src/lib/i18n.ts`) and views (`CommandCenterView`, `MyLifeView`, `GoalsProjectsView`, `PlannerView`, `TasksInboxView`, `HabitsView`, `FocusView`, `WellbeingView`, `JournalView`, `AnalyticsView`, `AiAssistantView`, `HowToUseView`, `SettingsView`) backed by `useHayatStore` (`src/renderer/src/hooks/useHayatStore.ts`).
+- External Android/device-blocking integrations remain out of scope per `docs/SRS.md` §3.2 unless paired with a mobile companion or manual/CSV/JSON import.
+- Project documentation added in `README.md`, `docs/ARCHITECTURE.md`, and `docs/DEVELOPMENT_AND_TESTING_REPORT.md`.
 - No CI workflows (`.github/workflows/`) or other agent-instruction files (`CLAUDE.md`, `.cursor/rules/`, `.cursorrules`, `.github/copilot-instructions.md`) exist.
 
 ## Verified commands
@@ -28,7 +29,7 @@ On Windows PowerShell where `npm.ps1` execution policy is restricted, invoke `np
 - End-to-end Electron test: `npm.cmd run test:e2e` (`playwright test`; runs `npm.cmd run build` in `beforeAll`)
 - Dev server: `npm.cmd run dev` (`electron-vite dev`)
 - Generate Drizzle migrations: `npm.cmd run db:generate` (`drizzle-kit generate`)
-- Windows installer (**Configured, not yet verified end-to-end**): `npm.cmd run dist:win` (`electron-vite build && electron-builder --win nsis`)
+- Windows installer: `npm.cmd run dist:win` (`electron-vite build && electron-builder --win nsis`, producing `release/HAYAT-Setup-0.1.0.exe` and `release/win-unpacked/HAYAT.exe`)
 
 ## Repo conventions
 

@@ -67,7 +67,7 @@ describe('dispatchIpc', () => {
       IPC_CHANNELS.SETTINGS_SET,
       { key: 'theme', value: 'light' },
       true,
-      ({ key, value }) => ({ key, value }),
+      (payload) => payload,
     );
     expect(result).toEqual({ ok: true, data: { key: 'theme', value: 'light' } });
   });

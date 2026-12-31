@@ -29,6 +29,13 @@
       "when": 1798500062035,
       "tag": "0003_p4_ai_mcp",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1798501419945,
+      "tag": "0004_wellbeing_journal",
+      "breakpoints": true
     }
   ]
 }

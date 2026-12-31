@@ -132,11 +132,33 @@ test.describe('HAYAT foundation, P1 & P2 E2E', () => {
       await expect(page.getByText('Approved AI action executed and logged.')).toBeVisible();
       await expect(page.getByText('mcp.create_task.executed')).toBeVisible();
 
-      // Settings: verify intact DB (4 migrations), theme persistence, and backup/restore
+      // Wellbeing, Journal, Guide, and Language switching
+      await nav.getByRole('button', { name: 'Digital Wellbeing' }).click();
+      await page.getByLabel('Application Name').fill('Instagram');
+      await page.getByRole('button', { name: 'Log screen time' }).click();
+      await expect(page.getByText('Screen time logged.')).toBeVisible();
+
+      await nav.getByRole('button', { name: 'Journal & Reflection' }).click();
+      await page.getByLabel('Journal Content').fill('E2E daily check-in');
+      await page.getByRole('button', { name: 'Save journal entry' }).click();
+      await expect(page.getByText('Journal entry saved.')).toBeVisible();
+
+      await nav.getByRole('button', { name: 'How to Use HAYAT' }).click();
+      await expect(
+        page.getByRole('heading', { name: 'How to Use HAYAT (Complete Guide)' }),
+      ).toBeVisible();
+
+      await page.getByRole('button', { name: 'Switch language' }).click();
+      await expect(page.getByRole('heading', { name: 'إزاي تستخدم التطبيق كاملاً' })).toBeVisible();
+      await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+      await page.getByRole('button', { name: 'Switch language' }).click();
+      await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+
+      // Settings: verify intact DB (5 migrations), theme persistence, and backup/restore
       await nav.getByRole('button', { name: 'Settings' }).click();
       await expect(page.getByText('HAYAT 0.1.0')).toBeVisible();
       await expect(page.getByText('ok', { exact: true })).toBeVisible();
-      await expect(page.getByText('4', { exact: true })).toBeVisible();
+      await expect(page.getByText('5', { exact: true })).toBeVisible();
 
       await page.getByRole('button', { name: 'dark', exact: true }).click();
       await expect(page.getByText('Theme preference saved.')).toBeVisible();

@@ -23,6 +23,7 @@ export const AnalyticsDailyPointSchema = z.object({
   completedTasks: z.number().int().nonnegative(),
   scheduledHabits: z.number().int().nonnegative(),
   completedHabits: z.number().int().nonnegative(),
+  screenTimeMinutes: z.number().int().nonnegative().default(0),
 });
 export type AnalyticsDailyPoint = z.infer<typeof AnalyticsDailyPointSchema>;
 
@@ -123,6 +124,15 @@ export const AnalyticsReportResponseSchema = z.object({
     habitCheckIns: z.number().int().nonnegative(),
     topLifeAreaName: z.string().nullable(),
     attentionNeededAreaName: z.string().nullable(),
+  }),
+  screenTimeSummary: z.object({
+    totalMinutes: z.number().int().nonnegative(),
+    recordedMinutes: z.number().int().nonnegative(),
+    estimatedMinutes: z.number().int().nonnegative(),
+    manualMinutes: z.number().int().nonnegative(),
+    importedMinutes: z.number().int().nonnegative(),
+    phoneFreeMinutes: z.number().int().nonnegative(),
+    distractionCount: z.number().int().nonnegative(),
   }),
 });
 export type AnalyticsReport = z.infer<typeof AnalyticsReportResponseSchema>;

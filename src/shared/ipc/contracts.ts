@@ -96,6 +96,45 @@ import {
   AiSendMessageResponseSchema,
   AiUpdateConfigRequestSchema,
 } from './contracts/ai';
+import {
+  AppCategorySchema,
+  DistractionLogViewSchema,
+  PhoneFreeSessionViewSchema,
+  ReductionPlanViewSchema,
+  ScreenTimeLogViewSchema,
+  UsageLimitViewSchema,
+  WellbeingCreateCategoryRequestSchema,
+  WellbeingCreateReductionPlanRequestSchema,
+  WellbeingDeleteIdRequestSchema,
+  WellbeingImportScreenTimeRequestSchema,
+  WellbeingImportScreenTimeResponseSchema,
+  WellbeingLogDistractionRequestSchema,
+  WellbeingLogScreenTimeRequestSchema,
+  WellbeingOverviewRequestSchema,
+  WellbeingOverviewResponseSchema,
+  WellbeingSetUsageLimitRequestSchema,
+  WellbeingStartPhoneFreeRequestSchema,
+  WellbeingStopPhoneFreeRequestSchema,
+  WellbeingUpdateCategoryRequestSchema,
+  WellbeingUpdateReductionPlanRequestSchema,
+} from './contracts/wellbeing';
+import {
+  GratitudeEntryViewSchema,
+  JournalCreateEntryRequestSchema,
+  JournalCreateGratitudeRequestSchema,
+  JournalCreateNoteRequestSchema,
+  JournalCreateReviewRequestSchema,
+  JournalDeleteIdRequestSchema,
+  JournalEntryViewSchema,
+  JournalGenerateReviewDraftRequestSchema,
+  JournalOverviewRequestSchema,
+  JournalOverviewResponseSchema,
+  JournalUpdateEntryRequestSchema,
+  JournalUpdateNoteRequestSchema,
+  JournalUpdateReviewRequestSchema,
+  PersonalNoteViewSchema,
+  ReflectionReviewViewSchema,
+} from './contracts/journal';
 
 export * from './contracts/life';
 export * from './contracts/goals';
@@ -106,11 +145,16 @@ export * from './contracts/focus';
 export * from './contracts/habits';
 export * from './contracts/analytics';
 export * from './contracts/ai';
+export * from './contracts/wellbeing';
+export * from './contracts/journal';
 
 export const ThemeSchema = z.enum(['light', 'dark', 'system']);
 export type Theme = z.infer<typeof ThemeSchema>;
 
-export const SettingKeySchema = z.enum(['theme']);
+export const LanguageSchema = z.enum(['en', 'ar']);
+export type Language = z.infer<typeof LanguageSchema>;
+
+export const SettingKeySchema = z.enum(['theme', 'language']);
 export type SettingKey = z.infer<typeof SettingKeySchema>;
 
 export const EmptyRequestSchema = z.object({}).strict();
@@ -132,13 +176,14 @@ export const SettingsGetRequestSchema = z.object({ key: SettingKeySchema }).stri
 export const SettingsGetResponseSchema = z.object({ value: z.string() });
 export type SettingsGetResponse = z.infer<typeof SettingsGetResponseSchema>;
 
-export const SettingsSetRequestSchema = z
-  .object({ key: SettingKeySchema, value: ThemeSchema })
-  .strict();
-export const SettingsSetResponseSchema = z.object({
-  key: SettingKeySchema,
-  value: ThemeSchema,
-});
+export const SettingsSetRequestSchema = z.discriminatedUnion('key', [
+  z.object({ key: z.literal('theme'), value: ThemeSchema }).strict(),
+  z.object({ key: z.literal('language'), value: LanguageSchema }).strict(),
+]);
+export const SettingsSetResponseSchema = z.discriminatedUnion('key', [
+  z.object({ key: z.literal('theme'), value: ThemeSchema }),
+  z.object({ key: z.literal('language'), value: LanguageSchema }),
+]);
 export type SettingsSetResponse = z.infer<typeof SettingsSetResponseSchema>;
 
 export const BackupCreateRequestSchema = z.object({ destinationPath: z.string().min(1) }).strict();
@@ -407,6 +452,116 @@ export const IPC_CONTRACTS = {
   [IPC_CHANNELS.AI_REJECT_ACTION]: {
     request: AiRejectActionRequestSchema,
     response: AiActionViewSchema,
+  },
+
+  [IPC_CHANNELS.WELLBEING_GET_OVERVIEW]: {
+    request: WellbeingOverviewRequestSchema,
+    response: WellbeingOverviewResponseSchema,
+  },
+  [IPC_CHANNELS.WELLBEING_CREATE_CATEGORY]: {
+    request: WellbeingCreateCategoryRequestSchema,
+    response: AppCategorySchema,
+  },
+  [IPC_CHANNELS.WELLBEING_UPDATE_CATEGORY]: {
+    request: WellbeingUpdateCategoryRequestSchema,
+    response: AppCategorySchema,
+  },
+  [IPC_CHANNELS.WELLBEING_LOG_SCREEN_TIME]: {
+    request: WellbeingLogScreenTimeRequestSchema,
+    response: ScreenTimeLogViewSchema,
+  },
+  [IPC_CHANNELS.WELLBEING_IMPORT_SCREEN_TIME]: {
+    request: WellbeingImportScreenTimeRequestSchema,
+    response: WellbeingImportScreenTimeResponseSchema,
+  },
+  [IPC_CHANNELS.WELLBEING_DELETE_SCREEN_TIME]: {
+    request: WellbeingDeleteIdRequestSchema,
+    response: DeletedResponseSchema,
+  },
+  [IPC_CHANNELS.WELLBEING_LOG_DISTRACTION]: {
+    request: WellbeingLogDistractionRequestSchema,
+    response: DistractionLogViewSchema,
+  },
+  [IPC_CHANNELS.WELLBEING_DELETE_DISTRACTION]: {
+    request: WellbeingDeleteIdRequestSchema,
+    response: DeletedResponseSchema,
+  },
+  [IPC_CHANNELS.WELLBEING_START_PHONE_FREE]: {
+    request: WellbeingStartPhoneFreeRequestSchema,
+    response: PhoneFreeSessionViewSchema,
+  },
+  [IPC_CHANNELS.WELLBEING_STOP_PHONE_FREE]: {
+    request: WellbeingStopPhoneFreeRequestSchema,
+    response: PhoneFreeSessionViewSchema,
+  },
+  [IPC_CHANNELS.WELLBEING_SET_USAGE_LIMIT]: {
+    request: WellbeingSetUsageLimitRequestSchema,
+    response: UsageLimitViewSchema,
+  },
+  [IPC_CHANNELS.WELLBEING_DELETE_USAGE_LIMIT]: {
+    request: WellbeingDeleteIdRequestSchema,
+    response: DeletedResponseSchema,
+  },
+  [IPC_CHANNELS.WELLBEING_CREATE_REDUCTION_PLAN]: {
+    request: WellbeingCreateReductionPlanRequestSchema,
+    response: ReductionPlanViewSchema,
+  },
+  [IPC_CHANNELS.WELLBEING_UPDATE_REDUCTION_PLAN]: {
+    request: WellbeingUpdateReductionPlanRequestSchema,
+    response: ReductionPlanViewSchema,
+  },
+
+  [IPC_CHANNELS.JOURNAL_GET_OVERVIEW]: {
+    request: JournalOverviewRequestSchema,
+    response: JournalOverviewResponseSchema,
+  },
+  [IPC_CHANNELS.JOURNAL_CREATE_ENTRY]: {
+    request: JournalCreateEntryRequestSchema,
+    response: JournalEntryViewSchema,
+  },
+  [IPC_CHANNELS.JOURNAL_UPDATE_ENTRY]: {
+    request: JournalUpdateEntryRequestSchema,
+    response: JournalEntryViewSchema,
+  },
+  [IPC_CHANNELS.JOURNAL_DELETE_ENTRY]: {
+    request: JournalDeleteIdRequestSchema,
+    response: DeletedResponseSchema,
+  },
+  [IPC_CHANNELS.JOURNAL_CREATE_GRATITUDE]: {
+    request: JournalCreateGratitudeRequestSchema,
+    response: GratitudeEntryViewSchema,
+  },
+  [IPC_CHANNELS.JOURNAL_DELETE_GRATITUDE]: {
+    request: JournalDeleteIdRequestSchema,
+    response: DeletedResponseSchema,
+  },
+  [IPC_CHANNELS.JOURNAL_CREATE_REVIEW]: {
+    request: JournalCreateReviewRequestSchema,
+    response: ReflectionReviewViewSchema,
+  },
+  [IPC_CHANNELS.JOURNAL_UPDATE_REVIEW]: {
+    request: JournalUpdateReviewRequestSchema,
+    response: ReflectionReviewViewSchema,
+  },
+  [IPC_CHANNELS.JOURNAL_DELETE_REVIEW]: {
+    request: JournalDeleteIdRequestSchema,
+    response: DeletedResponseSchema,
+  },
+  [IPC_CHANNELS.JOURNAL_GENERATE_REVIEW_DRAFT]: {
+    request: JournalGenerateReviewDraftRequestSchema,
+    response: ReflectionReviewViewSchema,
+  },
+  [IPC_CHANNELS.JOURNAL_CREATE_NOTE]: {
+    request: JournalCreateNoteRequestSchema,
+    response: PersonalNoteViewSchema,
+  },
+  [IPC_CHANNELS.JOURNAL_UPDATE_NOTE]: {
+    request: JournalUpdateNoteRequestSchema,
+    response: PersonalNoteViewSchema,
+  },
+  [IPC_CHANNELS.JOURNAL_DELETE_NOTE]: {
+    request: JournalDeleteIdRequestSchema,
+    response: DeletedResponseSchema,
   },
 } as const;
 

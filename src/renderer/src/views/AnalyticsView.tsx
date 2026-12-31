@@ -75,6 +75,7 @@ export function AnalyticsView(): React.JSX.Element {
     habitConsistency,
     overdueStats,
     monthlyReport,
+    screenTimeSummary,
   } = analytics;
 
   const hoursSeries = dailySeries.map((point) => ({
@@ -493,6 +494,36 @@ export function AnalyticsView(): React.JSX.Element {
           </CardContent>
         </Card>
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Screen Time Trends (FR-161)</CardTitle>
+          <CardDescription>
+            Total: {screenTimeSummary.totalMinutes}m ({screenTimeSummary.recordedMinutes}m recorded,{' '}
+            {screenTimeSummary.estimatedMinutes}m estimated · Manual:{' '}
+            {screenTimeSummary.manualMinutes}m, Imported: {screenTimeSummary.importedMinutes}m ·
+            Phone-free: {screenTimeSummary.phoneFreeMinutes}m)
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="h-56">
+            <ResponsiveContainer width="100%" height="100%" minWidth={240} minHeight={180}>
+              <BarChart data={dailySeries}>
+                <CartesianGrid strokeDasharray="3 3" opacity={0.25} />
+                <XAxis dataKey="date" tick={{ fontSize: 11 }} />
+                <YAxis tick={{ fontSize: 11 }} />
+                <Tooltip />
+                <Bar
+                  dataKey="screenTimeMinutes"
+                  name="Screen Time (m)"
+                  fill="#E8B56A"
+                  radius={[4, 4, 0, 0]}
+                />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }

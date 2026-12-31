@@ -30,7 +30,7 @@ import {
   type AiRepository,
 } from '../repositories/ai.repository';
 import type { SecretStore } from '../security/secrets';
-import { formatLocalIsoDate } from './date-utils';
+import { addDaysToIsoDate, formatLocalIsoDate } from './date-utils';
 import type { PlannerService } from './planner.service';
 
 const ExternalModelOutputSchema = z.object({
@@ -49,6 +49,8 @@ const ExternalModelOutputSchema = z.object({
           'reschedule_task',
           'apply_weekly_plan',
           'create_habit',
+          'create_journal_entry',
+          'generate_review_draft',
         ]),
         summary: z.string().min(1),
         reasoning: z.string().min(1),
@@ -320,8 +322,46 @@ export class AiService {
       );
     }
 
-    // 3. Weekly planning assistance ("plan", "schedule", "week")
-    if (lower.includes('plan') || lower.includes('schedule') || lower.includes('week')) {
+    // 3. Weekly/Monthly review draft request ("review draft", "weekly review", "monthly review")
+    if (lower.includes('review')) {
+      const today = this.getToday();
+      const reviewType = lower.includes('annual')
+        ? 'annual'
+        : lower.includes('quarter')
+          ? 'quarterly'
+          : lower.includes('month')
+            ? 'monthly'
+            : 'weekly';
+      const spanDays =
+        reviewType === 'annual'
+          ? -364
+          : reviewType === 'quarterly'
+            ? -89
+            : reviewType === 'monthly'
+              ? -29
+              : -6;
+      const startDate = addDaysToIsoDate(today, spanDays);
+      proposedActions.push({
+        toolName: 'generate_review_draft',
+        summary: `Generate ${reviewType} review draft (${startDate} to ${today})`,
+        reasoning:
+          'Synthesizes completed tasks, focus sessions, habits, journal notes, and screen time from persisted SQLite data; queued for your approval.',
+        payload: {
+          reviewType,
+          startDate,
+          endDate: today,
+        },
+      });
+      sections.push(
+        `I prepared a **${reviewType} review draft** covering ${startDate} to ${today}. Approve below to generate and save it under **Journal & Reflection**.`,
+      );
+    }
+
+    // 4. Weekly planning assistance ("plan", "schedule", "week")
+    if (
+      (lower.includes('plan') || lower.includes('schedule') || lower.includes('week')) &&
+      !lower.includes('review')
+    ) {
       const today = this.getToday();
       const proposal: PlannerProposal = this.plannerService.generateProposal({
         startDate: today,

@@ -7,19 +7,28 @@ import { CommandCenterView } from '@/views/CommandCenterView';
 import { FocusView } from '@/views/FocusView';
 import { GoalsProjectsView } from '@/views/GoalsProjectsView';
 import { HabitsView } from '@/views/HabitsView';
+import { HowToUseView } from '@/views/HowToUseView';
+import { JournalView } from '@/views/JournalView';
 import { MyLifeView } from '@/views/MyLifeView';
 import { PlannerView } from '@/views/PlannerView';
 import { SettingsView } from '@/views/SettingsView';
 import { TasksInboxView } from '@/views/TasksInboxView';
+import { WellbeingView } from '@/views/WellbeingView';
 
 export function App(): React.JSX.Element {
   const activeSection = useHayatStore((state) => state.activeSection);
   const theme = useHayatStore((state) => state.theme);
+  const language = useHayatStore((state) => state.language);
   const loadAll = useHayatStore((state) => state.loadAll);
 
   useEffect(() => {
     void loadAll();
   }, [loadAll]);
+
+  useEffect(() => {
+    document.documentElement.lang = language;
+    document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
+  }, [language]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -60,8 +69,11 @@ export function App(): React.JSX.Element {
       {activeSection === 'tasks' ? <TasksInboxView /> : null}
       {activeSection === 'habits' ? <HabitsView /> : null}
       {activeSection === 'focus' ? <FocusView /> : null}
+      {activeSection === 'wellbeing' ? <WellbeingView /> : null}
+      {activeSection === 'journal' ? <JournalView /> : null}
       {activeSection === 'analytics' ? <AnalyticsView /> : null}
       {activeSection === 'ai' ? <AiAssistantView /> : null}
+      {activeSection === 'guide' ? <HowToUseView /> : null}
       {activeSection === 'settings' ? <SettingsView /> : null}
     </AppShell>
   );

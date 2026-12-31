@@ -7,3 +7,5 @@ export * from './planning';
 export * from './focus';
 export * from './habits';
 export * from './ai';
+export * from './wellbeing';
+export * from './journal';

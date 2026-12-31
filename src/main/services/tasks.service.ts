@@ -15,6 +15,12 @@ export class TasksService {
     private readonly getToday: () => string = () => formatLocalIsoDate(),
   ) {}
 
+  private currentTimestamp(): string {
+    const today = this.getToday();
+    const realNow = new Date();
+    return formatLocalIsoDate(realNow) === today ? realNow.toISOString() : `${today}T12:00:00.000Z`;
+  }
+
   private validateRelations(lifeAreaId?: string | null, projectId?: string | null): void {
     if (lifeAreaId) {
       const area = this.lifeRepository.findAreaById(lifeAreaId);
@@ -137,7 +143,7 @@ export class TasksService {
 
   createTask(input: IpcRequest<typeof IPC_CHANNELS.TASKS_CREATE>): TaskDetail {
     this.validateRelations(input.lifeAreaId, input.projectId);
-    const now = new Date().toISOString();
+    const now = this.currentTimestamp();
     const id = randomUUID();
     const status = input.status ?? 'inbox';
     const record: TaskRow = {
@@ -192,7 +198,7 @@ export class TasksService {
       }
     }
 
-    const now = new Date().toISOString();
+    const now = this.currentTimestamp();
     const nextDueDate = input.dueDate !== undefined ? input.dueDate : existing.dueDate;
     const statusChanged = nextStatus !== existing.status;
     const dueDateChanged = nextDueDate !== existing.dueDate;

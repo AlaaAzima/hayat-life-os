@@ -1,12 +1,15 @@
 import { useState } from 'react';
 import {
   BarChart3,
+  BookOpen,
   Bot,
   Calendar,
   CheckSquare,
   Compass,
   Flame,
   FolderKanban,
+  HelpCircle,
+  Languages,
   LayoutDashboard,
   PanelLeftClose,
   PanelLeftOpen,
@@ -14,29 +17,33 @@ import {
   RefreshCw,
   Search,
   Settings,
+  Smartphone,
   Timer,
 } from 'lucide-react';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useHayatStore, type NavSection } from '@/hooks/useHayatStore';
+import { NAV_LABELS, SHELL_STRINGS } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 const NAV_ITEMS: ReadonlyArray<{
   readonly id: NavSection;
-  readonly label: string;
   readonly icon: typeof LayoutDashboard;
 }> = [
-  { id: 'command', label: 'Command Center', icon: LayoutDashboard },
-  { id: 'life', label: 'My Life', icon: Compass },
-  { id: 'goals', label: 'Goals & Projects', icon: FolderKanban },
-  { id: 'planner', label: 'Planner', icon: Calendar },
-  { id: 'tasks', label: 'Tasks & Inbox', icon: CheckSquare },
-  { id: 'habits', label: 'Habits & Routines', icon: Flame },
-  { id: 'focus', label: 'Focus & Execution', icon: Timer },
-  { id: 'analytics', label: 'Analytics & Insights', icon: BarChart3 },
-  { id: 'ai', label: 'AI Life Assistant', icon: Bot },
-  { id: 'settings', label: 'Settings', icon: Settings },
+  { id: 'command', icon: LayoutDashboard },
+  { id: 'life', icon: Compass },
+  { id: 'goals', icon: FolderKanban },
+  { id: 'planner', icon: Calendar },
+  { id: 'tasks', icon: CheckSquare },
+  { id: 'habits', icon: Flame },
+  { id: 'focus', icon: Timer },
+  { id: 'wellbeing', icon: Smartphone },
+  { id: 'journal', icon: BookOpen },
+  { id: 'analytics', icon: BarChart3 },
+  { id: 'ai', icon: Bot },
+  { id: 'guide', icon: HelpCircle },
+  { id: 'settings', icon: Settings },
 ];
 
 export interface AppShellProps {
@@ -53,15 +60,19 @@ export function AppShell({ children }: AppShellProps): React.JSX.Element {
     error,
     notice,
     overview,
+    language,
     setActiveSection,
     toggleSidebar,
     setTaskView,
     setTaskSearch,
+    setLanguage,
     loadAll,
     createTask,
     clearFeedback,
   } = useHayatStore();
 
+  const labels = NAV_LABELS[language];
+  const strings = SHELL_STRINGS[language];
   const [quickCapture, setQuickCapture] = useState('');
 
   async function handleQuickCapture(event: React.FormEvent): Promise<void> {
@@ -81,7 +92,7 @@ export function AppShell({ children }: AppShellProps): React.JSX.Element {
       <aside
         aria-label="Primary navigation"
         className={cn(
-          'flex shrink-0 flex-col border-r bg-card transition-all',
+          'flex shrink-0 flex-col border-e bg-card transition-all',
           sidebarCollapsed ? 'w-[72px]' : 'w-60',
         )}
       >
@@ -89,7 +100,7 @@ export function AppShell({ children }: AppShellProps): React.JSX.Element {
           {!sidebarCollapsed ? (
             <div className="flex flex-col">
               <span className="text-base font-semibold tracking-tight">HAYAT</span>
-              <span className="text-[11px] text-muted-foreground">Personal Life OS</span>
+              <span className="text-[11px] text-muted-foreground">{strings.appSubtitle}</span>
             </div>
           ) : (
             <span className="mx-auto text-sm font-semibold">H</span>
@@ -98,7 +109,7 @@ export function AppShell({ children }: AppShellProps): React.JSX.Element {
             type="button"
             variant="outline"
             size="sm"
-            aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-label={sidebarCollapsed ? strings.expandSidebar : strings.collapseSidebar}
             onClick={toggleSidebar}
             className="px-2"
           >
@@ -124,7 +135,7 @@ export function AppShell({ children }: AppShellProps): React.JSX.Element {
                 aria-current={active ? 'page' : undefined}
                 onClick={() => setActiveSection(item.id)}
                 className={cn(
-                  'flex items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  'flex items-center gap-3 rounded-lg px-3 py-2 text-start text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                   active
                     ? 'bg-primary text-primary-foreground'
                     : 'text-muted-foreground hover:bg-accent hover:text-foreground',
@@ -132,7 +143,7 @@ export function AppShell({ children }: AppShellProps): React.JSX.Element {
                 )}
               >
                 <Icon className="h-4 w-4 shrink-0" />
-                {!sidebarCollapsed ? <span className="flex-1">{item.label}</span> : null}
+                {!sidebarCollapsed ? <span className="flex-1">{labels[item.id]}</span> : null}
                 {!sidebarCollapsed && badgeCount !== undefined && badgeCount > 0 ? (
                   <span
                     className={cn(
@@ -153,10 +164,10 @@ export function AppShell({ children }: AppShellProps): React.JSX.Element {
         <header className="flex h-16 items-center justify-between gap-4 border-b bg-card px-6">
           <div className="flex flex-1 items-center gap-3">
             <div className="relative w-full max-w-xs">
-              <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Search className="pointer-events-none absolute start-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input
                 aria-label="Search tasks"
-                placeholder="Search tasks..."
+                placeholder={strings.searchPlaceholder}
                 value={taskSearch}
                 onChange={(event) => {
                   setTaskSearch(event.target.value);
@@ -165,7 +176,7 @@ export function AppShell({ children }: AppShellProps): React.JSX.Element {
                     setActiveSection('tasks');
                   }
                 }}
-                className="pl-8"
+                className="ps-8"
               />
             </div>
 
@@ -175,13 +186,13 @@ export function AppShell({ children }: AppShellProps): React.JSX.Element {
             >
               <Input
                 aria-label="Quick capture to Smart Inbox"
-                placeholder="Quick capture to Inbox..."
+                placeholder={strings.quickCapturePlaceholder}
                 value={quickCapture}
                 onChange={(event) => setQuickCapture(event.target.value)}
               />
               <Button type="submit" size="sm" disabled={busy || !quickCapture.trim()}>
                 <Plus className="h-4 w-4" />
-                Capture
+                {strings.captureButton}
               </Button>
             </form>
           </div>
@@ -191,18 +202,29 @@ export function AppShell({ children }: AppShellProps): React.JSX.Element {
               type="button"
               variant="outline"
               size="sm"
+              aria-label="Switch language"
+              disabled={loading || busy}
+              onClick={() => void setLanguage(language === 'en' ? 'ar' : 'en')}
+            >
+              <Languages className="h-4 w-4" />
+              {strings.languageToggleLabel}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
               aria-label="Refresh workspace"
               disabled={loading || busy}
               onClick={() => void loadAll()}
             >
               <RefreshCw className="h-4 w-4" />
-              Refresh
+              {strings.refreshButton}
             </Button>
             <Button
               type="button"
               variant={activeSection === 'settings' ? 'default' : 'outline'}
               size="sm"
-              aria-label="Open Settings"
+              aria-label={strings.openSettings}
               onClick={() => setActiveSection('settings')}
             >
               <Settings className="h-4 w-4" />
@@ -216,7 +238,7 @@ export function AppShell({ children }: AppShellProps): React.JSX.Element {
               <div className="flex items-center justify-between gap-4">
                 <span>{error}</span>
                 <Button variant="outline" size="sm" onClick={clearFeedback}>
-                  Dismiss
+                  {strings.dismissButton}
                 </Button>
               </div>
             </Alert>
@@ -226,7 +248,7 @@ export function AppShell({ children }: AppShellProps): React.JSX.Element {
               <div className="flex items-center justify-between gap-4">
                 <span>{notice}</span>
                 <Button variant="outline" size="sm" onClick={clearFeedback}>
-                  Dismiss
+                  {strings.dismissButton}
                 </Button>
               </div>
             </Alert>

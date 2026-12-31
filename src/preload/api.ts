@@ -18,7 +18,10 @@ const apiImpl: HayatApi = {
   setSetting: (
     key: IpcRequest<typeof IPC_CHANNELS.SETTINGS_SET>['key'],
     value: IpcRequest<typeof IPC_CHANNELS.SETTINGS_SET>['value'],
-  ) => invoke(IPC_CHANNELS.SETTINGS_SET, { key, value }),
+  ) =>
+    invoke(IPC_CHANNELS.SETTINGS_SET, { key, value } as IpcRequest<
+      typeof IPC_CHANNELS.SETTINGS_SET
+    >),
   createBackup: (destinationPath: string) =>
     invoke(IPC_CHANNELS.BACKUP_CREATE, { destinationPath }),
   restoreBackup: (filePath: string, confirm: true) =>
@@ -90,6 +93,35 @@ const apiImpl: HayatApi = {
   approveAiAction: (actionId, approve) =>
     invoke(IPC_CHANNELS.AI_APPROVE_ACTION, { actionId, approve }),
   rejectAiAction: (actionId) => invoke(IPC_CHANNELS.AI_REJECT_ACTION, { actionId }),
+
+  getWellbeingOverview: (input = {}) => invoke(IPC_CHANNELS.WELLBEING_GET_OVERVIEW, input),
+  createAppCategory: (input) => invoke(IPC_CHANNELS.WELLBEING_CREATE_CATEGORY, input),
+  updateAppCategory: (input) => invoke(IPC_CHANNELS.WELLBEING_UPDATE_CATEGORY, input),
+  logScreenTime: (input) => invoke(IPC_CHANNELS.WELLBEING_LOG_SCREEN_TIME, input),
+  importScreenTime: (input) => invoke(IPC_CHANNELS.WELLBEING_IMPORT_SCREEN_TIME, input),
+  deleteScreenTime: (id) => invoke(IPC_CHANNELS.WELLBEING_DELETE_SCREEN_TIME, { id }),
+  logDistraction: (input) => invoke(IPC_CHANNELS.WELLBEING_LOG_DISTRACTION, input),
+  deleteDistraction: (id) => invoke(IPC_CHANNELS.WELLBEING_DELETE_DISTRACTION, { id }),
+  startPhoneFreeSession: (input = {}) => invoke(IPC_CHANNELS.WELLBEING_START_PHONE_FREE, input),
+  stopPhoneFreeSession: (input) => invoke(IPC_CHANNELS.WELLBEING_STOP_PHONE_FREE, input),
+  setUsageLimit: (input) => invoke(IPC_CHANNELS.WELLBEING_SET_USAGE_LIMIT, input),
+  deleteUsageLimit: (id) => invoke(IPC_CHANNELS.WELLBEING_DELETE_USAGE_LIMIT, { id }),
+  createReductionPlan: (input) => invoke(IPC_CHANNELS.WELLBEING_CREATE_REDUCTION_PLAN, input),
+  updateReductionPlan: (input) => invoke(IPC_CHANNELS.WELLBEING_UPDATE_REDUCTION_PLAN, input),
+
+  getJournalOverview: (input = {}) => invoke(IPC_CHANNELS.JOURNAL_GET_OVERVIEW, input),
+  createJournalEntry: (input) => invoke(IPC_CHANNELS.JOURNAL_CREATE_ENTRY, input),
+  updateJournalEntry: (input) => invoke(IPC_CHANNELS.JOURNAL_UPDATE_ENTRY, input),
+  deleteJournalEntry: (id) => invoke(IPC_CHANNELS.JOURNAL_DELETE_ENTRY, { id }),
+  createGratitudeEntry: (input) => invoke(IPC_CHANNELS.JOURNAL_CREATE_GRATITUDE, input),
+  deleteGratitudeEntry: (id) => invoke(IPC_CHANNELS.JOURNAL_DELETE_GRATITUDE, { id }),
+  createReflectionReview: (input) => invoke(IPC_CHANNELS.JOURNAL_CREATE_REVIEW, input),
+  updateReflectionReview: (input) => invoke(IPC_CHANNELS.JOURNAL_UPDATE_REVIEW, input),
+  deleteReflectionReview: (id) => invoke(IPC_CHANNELS.JOURNAL_DELETE_REVIEW, { id }),
+  generateReviewDraft: (input) => invoke(IPC_CHANNELS.JOURNAL_GENERATE_REVIEW_DRAFT, input),
+  createPersonalNote: (input) => invoke(IPC_CHANNELS.JOURNAL_CREATE_NOTE, input),
+  updatePersonalNote: (input) => invoke(IPC_CHANNELS.JOURNAL_UPDATE_NOTE, input),
+  deletePersonalNote: (id) => invoke(IPC_CHANNELS.JOURNAL_DELETE_NOTE, { id }),
 };
 
 export const hayatApi: HayatApi = Object.freeze(apiImpl);

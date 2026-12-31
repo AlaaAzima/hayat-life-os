@@ -54,21 +54,27 @@ describe('SQLite foundation (integration)', () => {
 
   it('initializes defaults and persists settings and migrations across reopen', () => {
     expect(settingsService.get('theme')).toEqual({ value: 'system' });
+    expect(settingsService.get('language')).toEqual({ value: 'en' });
     expect(settingsService.set('theme', 'dark')).toEqual({ key: 'theme', value: 'dark' });
+    expect(settingsService.set('language', 'ar')).toEqual({ key: 'language', value: 'ar' });
     expect(() => settingsService.set('theme', 'neon')).toThrowError(
+      expect.objectContaining({ code: 'VALIDATION_ERROR' }),
+    );
+    expect(() => settingsService.set('language', 'fr')).toThrowError(
       expect.objectContaining({ code: 'VALIDATION_ERROR' }),
     );
 
     const status = statusService.getSystemStatus();
     expect(status.appName).toBe('HAYAT');
     expect(status.integrity).toBe('ok');
-    expect(status.appliedMigrations).toBe(4);
+    expect(status.appliedMigrations).toBe(5);
     expect(status.databaseSizeBytes).toBeGreaterThan(0);
 
     handle.close();
     handle = new DatabaseHandle(join(tempDir, 'hayat.db'));
     settingsService = new SettingsService(new SettingsRepository(handle));
     expect(settingsService.get('theme')).toEqual({ value: 'dark' });
+    expect(settingsService.get('language')).toEqual({ value: 'ar' });
   });
 
   it('creates a verified backup and restores previous settings', async () => {

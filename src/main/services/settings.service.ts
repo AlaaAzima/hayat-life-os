@@ -1,4 +1,5 @@
 import {
+  LanguageSchema,
   ThemeSchema,
   type SettingKey,
   type SettingsGetResponse,
@@ -8,13 +9,18 @@ import { AppError } from '../db/errors';
 import type { SettingsRepository } from '../repositories/settings.repository';
 
 export const DEFAULT_THEME = 'system';
+export const DEFAULT_LANGUAGE = 'en';
 
 export class SettingsService {
   constructor(private readonly settingsRepository: SettingsRepository) {}
 
   initializeDefaults(): void {
+    const now = new Date().toISOString();
     if (this.settingsRepository.get('theme') === undefined) {
-      this.settingsRepository.upsert('theme', DEFAULT_THEME, new Date().toISOString());
+      this.settingsRepository.upsert('theme', DEFAULT_THEME, now);
+    }
+    if (this.settingsRepository.get('language') === undefined) {
+      this.settingsRepository.upsert('language', DEFAULT_LANGUAGE, now);
     }
   }
 
@@ -32,6 +38,14 @@ export class SettingsService {
         const parsed = ThemeSchema.safeParse(rawValue);
         if (!parsed.success) {
           throw new AppError('VALIDATION_ERROR', 'Invalid theme value.');
+        }
+        this.settingsRepository.upsert(key, parsed.data, new Date().toISOString());
+        return { key, value: parsed.data };
+      }
+      case 'language': {
+        const parsed = LanguageSchema.safeParse(rawValue);
+        if (!parsed.success) {
+          throw new AppError('VALIDATION_ERROR', 'Invalid language value.');
         }
         this.settingsRepository.upsert(key, parsed.data, new Date().toISOString());
         return { key, value: parsed.data };

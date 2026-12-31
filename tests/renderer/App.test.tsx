@@ -6,8 +6,10 @@ import type {
   AiStateResponse,
   AnalyticsReport,
   FocusStateResponse,
+  JournalOverview,
   OverviewSummary,
   PlannerOverview,
+  WellbeingOverview,
 } from '@shared/ipc/contracts';
 import { App } from '@/App';
 import { useHayatStore } from '@/hooks/useHayatStore';
@@ -19,7 +21,7 @@ const status = {
   nodeVersion: '24.19.0',
   databasePath: 'C:\\data\\hayat.db',
   databaseSizeBytes: 4096,
-  appliedMigrations: 4,
+  appliedMigrations: 5,
   integrity: 'ok' as const,
   integrityMessage: 'ok',
 };
@@ -117,6 +119,58 @@ const emptyAnalytics: AnalyticsReport = {
     topLifeAreaName: null,
     attentionNeededAreaName: null,
   },
+  screenTimeSummary: {
+    totalMinutes: 0,
+    recordedMinutes: 0,
+    estimatedMinutes: 0,
+    manualMinutes: 0,
+    importedMinutes: 0,
+    phoneFreeMinutes: 0,
+    distractionCount: 0,
+  },
+};
+
+const emptyWellbeing: WellbeingOverview = {
+  startDate: '2026-12-23',
+  endDate: '2026-12-29',
+  categories: [],
+  screenTimeLogs: [],
+  distractions: [],
+  activePhoneFreeSession: null,
+  phoneFreeSessions: [],
+  usageLimits: [],
+  reductionPlans: [],
+  dailySeries: [],
+  summary: {
+    totalMinutes: 0,
+    manualMinutes: 0,
+    importedMinutes: 0,
+    integrationMinutes: 0,
+    recordedMinutes: 0,
+    estimatedMinutes: 0,
+    productiveMinutes: 0,
+    distractingMinutes: 0,
+    totalDistractionEvents: 0,
+    totalPhoneFreeMinutes: 0,
+    activeDaysCount: 0,
+    isPatternDataSufficient: false,
+    patternInsights: ['Insufficient screen time history.'],
+  },
+};
+
+const emptyJournal: JournalOverview = {
+  entries: [],
+  gratitudeEntries: [],
+  reviews: [],
+  notes: [],
+  summary: {
+    totalEntries: 0,
+    totalGratitudeEntries: 0,
+    totalReviews: 0,
+    totalNotes: 0,
+    averageEnergy: null,
+    latestMood: null,
+  },
 };
 
 const emptyAi: AiStateResponse = {
@@ -149,10 +203,22 @@ function createMockApi(overrides: Partial<HayatApi> = {}): HayatApi {
   return {
     version: 1,
     getSystemStatus: vi.fn(async () => ({ ok: true as const, data: status })),
-    getSetting: vi.fn(async () => ({ ok: true as const, data: { value: 'system' } })),
-    setSetting: vi.fn(async () => ({
+    getSetting: vi.fn(async (key) => ({
       ok: true as const,
-      data: { key: 'theme' as const, value: 'dark' as const },
+      data: { value: key === 'language' ? 'en' : 'system' },
+    })),
+    setSetting: vi.fn(async (key, value) => ({
+      ok: true as const,
+      data:
+        key === 'language'
+          ? { key: 'language' as const, value: value === 'ar' ? ('ar' as const) : ('en' as const) }
+          : {
+              key: 'theme' as const,
+              value:
+                value === 'dark' || value === 'light' || value === 'system'
+                  ? value
+                  : ('dark' as const),
+            },
     })),
     createBackup: vi.fn(async () => ({
       ok: false as const,
@@ -266,6 +332,35 @@ function createMockApi(overrides: Partial<HayatApi> = {}): HayatApi {
     sendAiMessage: vi.fn(),
     approveAiAction: vi.fn(),
     rejectAiAction: vi.fn(),
+
+    getWellbeingOverview: vi.fn(async () => ({ ok: true as const, data: emptyWellbeing })),
+    createAppCategory: vi.fn(),
+    updateAppCategory: vi.fn(),
+    logScreenTime: vi.fn(),
+    importScreenTime: vi.fn(),
+    deleteScreenTime: vi.fn(),
+    logDistraction: vi.fn(),
+    deleteDistraction: vi.fn(),
+    startPhoneFreeSession: vi.fn(),
+    stopPhoneFreeSession: vi.fn(),
+    setUsageLimit: vi.fn(),
+    deleteUsageLimit: vi.fn(),
+    createReductionPlan: vi.fn(),
+    updateReductionPlan: vi.fn(),
+
+    getJournalOverview: vi.fn(async () => ({ ok: true as const, data: emptyJournal })),
+    createJournalEntry: vi.fn(),
+    updateJournalEntry: vi.fn(),
+    deleteJournalEntry: vi.fn(),
+    createGratitudeEntry: vi.fn(),
+    deleteGratitudeEntry: vi.fn(),
+    createReflectionReview: vi.fn(),
+    updateReflectionReview: vi.fn(),
+    deleteReflectionReview: vi.fn(),
+    generateReviewDraft: vi.fn(),
+    createPersonalNote: vi.fn(),
+    updatePersonalNote: vi.fn(),
+    deletePersonalNote: vi.fn(),
     ...overrides,
   };
 }
@@ -274,6 +369,8 @@ describe('HAYAT App Shell & P1/P2 UI', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     document.documentElement.classList.remove('dark');
+    document.documentElement.lang = 'en';
+    document.documentElement.dir = 'ltr';
     useHayatStore.setState({
       activeSection: 'command',
       sidebarCollapsed: false,
@@ -284,12 +381,16 @@ describe('HAYAT App Shell & P1/P2 UI', () => {
       analyticsStartDate: '2026-12-16',
       analyticsEndDate: '2026-12-29',
       analyticsLifeAreaId: '',
+      wellbeingStartDate: '2026-12-23',
+      wellbeingEndDate: '2026-12-29',
+      journalSearch: '',
       loading: true,
       busy: false,
       error: null,
       notice: null,
       status: null,
       theme: null,
+      language: 'en',
       lastBackup: null,
       overview: null,
       lifeAreas: [],
@@ -308,6 +409,8 @@ describe('HAYAT App Shell & P1/P2 UI', () => {
       habits: [],
       routines: [],
       includeArchivedHabits: false,
+      wellbeing: null,
+      journal: null,
       analytics: null,
       ai: null,
       activeAiConversationId: null,
@@ -397,6 +500,25 @@ describe('HAYAT App Shell & P1/P2 UI', () => {
     fireEvent.click(nav.getByRole('button', { name: 'AI Life Assistant' }));
     expect(screen.getByRole('heading', { name: 'AI Life Assistant & MCP' })).toBeInTheDocument();
     expect(screen.getByText('get_life_overview')).toBeInTheDocument();
+
+    fireEvent.click(nav.getByRole('button', { name: 'Digital Wellbeing' }));
+    expect(screen.getByRole('heading', { name: 'Digital Wellbeing' })).toBeInTheDocument();
+
+    fireEvent.click(nav.getByRole('button', { name: 'Journal & Reflection' }));
+    expect(screen.getByRole('heading', { name: 'Journal & Reflection' })).toBeInTheDocument();
+
+    fireEvent.click(nav.getByRole('button', { name: 'How to Use HAYAT' }));
+    expect(
+      screen.getByRole('heading', { name: 'How to Use HAYAT (Complete Guide)' }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Switch language' }));
+    await waitFor(() => {
+      expect(mockApi.setSetting).toHaveBeenCalledWith('language', 'ar');
+      expect(document.documentElement.dir).toBe('rtl');
+      expect(document.documentElement.lang).toBe('ar');
+    });
+    expect(screen.getByRole('heading', { name: 'إزاي تستخدم التطبيق كاملاً' })).toBeInTheDocument();
   });
 
   it('applies OS dark mode when theme is system and syncs theme on restore', async () => {
@@ -419,10 +541,14 @@ describe('HAYAT App Shell & P1/P2 UI', () => {
       })),
     });
 
-    const getSettingMock = vi
-      .fn<HayatApi['getSetting']>()
-      .mockResolvedValueOnce({ ok: true, data: { value: 'system' } })
-      .mockResolvedValueOnce({ ok: true, data: { value: 'light' } });
+    let themeCalls = 0;
+    const getSettingMock = vi.fn<HayatApi['getSetting']>().mockImplementation(async (key) => {
+      if (key === 'language') {
+        return { ok: true, data: { value: 'en' } };
+      }
+      themeCalls += 1;
+      return { ok: true, data: { value: themeCalls === 1 ? 'system' : 'light' } };
+    });
     Object.defineProperty(window, 'hayatApi', {
       configurable: true,
       value: createMockApi({ getSetting: getSettingMock }),

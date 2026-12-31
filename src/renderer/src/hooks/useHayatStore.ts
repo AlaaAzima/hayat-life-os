@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import {
+  LanguageSchema,
   ThemeSchema,
   type AiStateResponse,
   type AnalyticsReport,
@@ -9,6 +10,8 @@ import {
   type GoalDetail,
   type HabitDetail,
   type IpcRequest,
+  type JournalOverview,
+  type Language,
   type LifeAreaSummary,
   type LifeVision,
   type OverviewSummary,
@@ -20,6 +23,7 @@ import {
   type TaskTag,
   type TaskViewFilter,
   type Theme,
+  type WellbeingOverview,
 } from '@shared/ipc/contracts';
 import type { IPC_CHANNELS } from '@shared/ipc/channels';
 import { getHayatApi } from '@/lib/ipc';
@@ -32,8 +36,11 @@ export type NavSection =
   | 'tasks'
   | 'habits'
   | 'focus'
+  | 'wellbeing'
+  | 'journal'
   | 'analytics'
   | 'ai'
+  | 'guide'
   | 'settings';
 
 function getTodayIso(): string {
@@ -60,6 +67,9 @@ interface HayatState {
   analyticsStartDate: string;
   analyticsEndDate: string;
   analyticsLifeAreaId: string;
+  wellbeingStartDate: string;
+  wellbeingEndDate: string;
+  journalSearch: string;
   loading: boolean;
   busy: boolean;
   error: string | null;
@@ -67,6 +77,7 @@ interface HayatState {
 
   status: AppSystemStatus | null;
   theme: Theme | null;
+  language: Language;
   lastBackup: BackupCreateResponse | null;
 
   overview: OverviewSummary | null;
@@ -87,6 +98,8 @@ interface HayatState {
   habits: HabitDetail[];
   routines: RoutineDetail[];
   includeArchivedHabits: boolean;
+  wellbeing: WellbeingOverview | null;
+  journal: JournalOverview | null;
   analytics: AnalyticsReport | null;
   ai: AiStateResponse | null;
   activeAiConversationId: string | null;
@@ -97,6 +110,8 @@ interface HayatState {
   setTaskSearch: (search: string) => void;
   setPlannerWindow: (startDate: string, days: number) => Promise<void>;
   setAnalyticsFilters: (startDate: string, endDate: string, lifeAreaId: string) => Promise<void>;
+  setWellbeingWindow: (startDate: string, endDate: string) => Promise<void>;
+  setJournalSearch: (search: string) => Promise<void>;
   selectAiConversation: (conversationId: string) => Promise<void>;
   setIncludeArchivedAreas: (value: boolean) => Promise<void>;
   setIncludeArchivedGoals: (value: boolean) => Promise<void>;
@@ -109,6 +124,7 @@ interface HayatState {
   refreshWorkspaceData: () => Promise<void>;
 
   setTheme: (value: Theme) => Promise<void>;
+  setLanguage: (value: Language) => Promise<void>;
   createBackup: (destinationPath: string) => Promise<void>;
   restoreBackup: (filePath: string) => Promise<void>;
 
@@ -186,6 +202,69 @@ interface HayatState {
   sendAiMessage: (content: string) => Promise<boolean>;
   approveAiAction: (actionId: string) => Promise<boolean>;
   rejectAiAction: (actionId: string) => Promise<boolean>;
+
+  createAppCategory: (
+    input: IpcRequest<typeof IPC_CHANNELS.WELLBEING_CREATE_CATEGORY>,
+  ) => Promise<boolean>;
+  updateAppCategory: (
+    input: IpcRequest<typeof IPC_CHANNELS.WELLBEING_UPDATE_CATEGORY>,
+  ) => Promise<boolean>;
+  logScreenTime: (
+    input: IpcRequest<typeof IPC_CHANNELS.WELLBEING_LOG_SCREEN_TIME>,
+  ) => Promise<boolean>;
+  importScreenTime: (
+    input: IpcRequest<typeof IPC_CHANNELS.WELLBEING_IMPORT_SCREEN_TIME>,
+  ) => Promise<boolean>;
+  deleteScreenTime: (id: string) => Promise<boolean>;
+  logDistraction: (
+    input: IpcRequest<typeof IPC_CHANNELS.WELLBEING_LOG_DISTRACTION>,
+  ) => Promise<boolean>;
+  deleteDistraction: (id: string) => Promise<boolean>;
+  startPhoneFreeSession: (
+    input?: IpcRequest<typeof IPC_CHANNELS.WELLBEING_START_PHONE_FREE>,
+  ) => Promise<boolean>;
+  stopPhoneFreeSession: (
+    input: IpcRequest<typeof IPC_CHANNELS.WELLBEING_STOP_PHONE_FREE>,
+  ) => Promise<boolean>;
+  setUsageLimit: (
+    input: IpcRequest<typeof IPC_CHANNELS.WELLBEING_SET_USAGE_LIMIT>,
+  ) => Promise<boolean>;
+  deleteUsageLimit: (id: string) => Promise<boolean>;
+  createReductionPlan: (
+    input: IpcRequest<typeof IPC_CHANNELS.WELLBEING_CREATE_REDUCTION_PLAN>,
+  ) => Promise<boolean>;
+  updateReductionPlan: (
+    input: IpcRequest<typeof IPC_CHANNELS.WELLBEING_UPDATE_REDUCTION_PLAN>,
+  ) => Promise<boolean>;
+
+  createJournalEntry: (
+    input: IpcRequest<typeof IPC_CHANNELS.JOURNAL_CREATE_ENTRY>,
+  ) => Promise<boolean>;
+  updateJournalEntry: (
+    input: IpcRequest<typeof IPC_CHANNELS.JOURNAL_UPDATE_ENTRY>,
+  ) => Promise<boolean>;
+  deleteJournalEntry: (id: string) => Promise<boolean>;
+  createGratitudeEntry: (
+    input: IpcRequest<typeof IPC_CHANNELS.JOURNAL_CREATE_GRATITUDE>,
+  ) => Promise<boolean>;
+  deleteGratitudeEntry: (id: string) => Promise<boolean>;
+  createReflectionReview: (
+    input: IpcRequest<typeof IPC_CHANNELS.JOURNAL_CREATE_REVIEW>,
+  ) => Promise<boolean>;
+  updateReflectionReview: (
+    input: IpcRequest<typeof IPC_CHANNELS.JOURNAL_UPDATE_REVIEW>,
+  ) => Promise<boolean>;
+  deleteReflectionReview: (id: string) => Promise<boolean>;
+  generateReviewDraft: (
+    input: IpcRequest<typeof IPC_CHANNELS.JOURNAL_GENERATE_REVIEW_DRAFT>,
+  ) => Promise<boolean>;
+  createPersonalNote: (
+    input: IpcRequest<typeof IPC_CHANNELS.JOURNAL_CREATE_NOTE>,
+  ) => Promise<boolean>;
+  updatePersonalNote: (
+    input: IpcRequest<typeof IPC_CHANNELS.JOURNAL_UPDATE_NOTE>,
+  ) => Promise<boolean>;
+  deletePersonalNote: (id: string) => Promise<boolean>;
 }
 
 function formatError(error: { code: string; message: string }): string {
@@ -209,6 +288,8 @@ export const useHayatStore = create<HayatState>((set, get) => {
       habitsRes,
       analyticsRes,
       aiRes,
+      wellbeingRes,
+      journalRes,
     ] = await Promise.all([
       api.getOverview(),
       api.listLifeAreas({ includeArchived: state.includeArchivedAreas }),
@@ -234,6 +315,13 @@ export const useHayatStore = create<HayatState>((set, get) => {
       api.getAiState({
         ...(state.activeAiConversationId ? { conversationId: state.activeAiConversationId } : {}),
       }),
+      api.getWellbeingOverview({
+        startDate: state.wellbeingStartDate,
+        endDate: state.wellbeingEndDate,
+      }),
+      api.getJournalOverview({
+        ...(state.journalSearch.trim() ? { search: state.journalSearch.trim() } : {}),
+      }),
     ]);
 
     const firstFailure = [
@@ -249,6 +337,8 @@ export const useHayatStore = create<HayatState>((set, get) => {
       habitsRes,
       analyticsRes,
       aiRes,
+      wellbeingRes,
+      journalRes,
     ].find((r) => !r.ok);
     if (firstFailure && !firstFailure.ok) {
       set({ error: formatError(firstFailure.error) });
@@ -267,7 +357,9 @@ export const useHayatStore = create<HayatState>((set, get) => {
       focusRes.ok &&
       habitsRes.ok &&
       analyticsRes.ok &&
-      aiRes.ok
+      aiRes.ok &&
+      wellbeingRes.ok &&
+      journalRes.ok
     ) {
       set({
         overview: overviewRes.data,
@@ -285,6 +377,8 @@ export const useHayatStore = create<HayatState>((set, get) => {
         analytics: analyticsRes.data,
         ai: aiRes.data,
         activeAiConversationId: aiRes.data.activeConversationId,
+        wellbeing: wellbeingRes.data,
+        journal: journalRes.data,
       });
     }
   }
@@ -324,6 +418,9 @@ export const useHayatStore = create<HayatState>((set, get) => {
     analyticsStartDate: addDaysIso(getTodayIso(), -13),
     analyticsEndDate: getTodayIso(),
     analyticsLifeAreaId: '',
+    wellbeingStartDate: addDaysIso(getTodayIso(), -6),
+    wellbeingEndDate: getTodayIso(),
+    journalSearch: '',
     loading: true,
     busy: false,
     error: null,
@@ -331,6 +428,7 @@ export const useHayatStore = create<HayatState>((set, get) => {
 
     status: null,
     theme: null,
+    language: 'en',
     lastBackup: null,
 
     overview: null,
@@ -351,6 +449,8 @@ export const useHayatStore = create<HayatState>((set, get) => {
     habits: [],
     routines: [],
     includeArchivedHabits: false,
+    wellbeing: null,
+    journal: null,
     analytics: null,
     ai: null,
     activeAiConversationId: null,
@@ -371,6 +471,14 @@ export const useHayatStore = create<HayatState>((set, get) => {
     },
     setAnalyticsFilters: async (analyticsStartDate, analyticsEndDate, analyticsLifeAreaId) => {
       set({ analyticsStartDate, analyticsEndDate, analyticsLifeAreaId });
+      await get().refreshWorkspaceData();
+    },
+    setWellbeingWindow: async (wellbeingStartDate, wellbeingEndDate) => {
+      set({ wellbeingStartDate, wellbeingEndDate });
+      await get().refreshWorkspaceData();
+    },
+    setJournalSearch: async (journalSearch) => {
+      set({ journalSearch });
       await get().refreshWorkspaceData();
     },
     selectAiConversation: async (activeAiConversationId) => {
@@ -400,9 +508,10 @@ export const useHayatStore = create<HayatState>((set, get) => {
       set({ loading: true, error: null, notice: null });
       try {
         const api = getHayatApi();
-        const [statusRes, themeRes] = await Promise.all([
+        const [statusRes, themeRes, languageRes] = await Promise.all([
           api.getSystemStatus(),
           api.getSetting('theme'),
+          api.getSetting('language'),
         ]);
         if (!statusRes.ok) {
           set({ loading: false, error: formatError(statusRes.error) });
@@ -413,9 +522,13 @@ export const useHayatStore = create<HayatState>((set, get) => {
           return;
         }
         const parsedTheme = ThemeSchema.safeParse(themeRes.data.value);
+        const parsedLanguage = languageRes.ok
+          ? LanguageSchema.safeParse(languageRes.data.value)
+          : null;
         set({
           status: statusRes.data,
           theme: parsedTheme.success ? parsedTheme.data : 'system',
+          language: parsedLanguage?.success ? parsedLanguage.data : 'en',
         });
         await fetchDomainState();
         set({ loading: false });
@@ -445,11 +558,39 @@ export const useHayatStore = create<HayatState>((set, get) => {
           set({ busy: false, error: formatError(result.error) });
           return;
         }
-        set({ busy: false, theme: result.data.value, notice: 'Theme preference saved.' });
+        if (result.data.key === 'theme') {
+          set({ busy: false, theme: result.data.value, notice: 'Theme preference saved.' });
+        }
       } catch (error) {
         set({
           busy: false,
           error: error instanceof Error ? error.message : 'Unable to save the theme preference.',
+        });
+      }
+    },
+
+    setLanguage: async (value) => {
+      set({ busy: true, error: null, notice: null });
+      try {
+        const result = await getHayatApi().setSetting('language', value);
+        if (!result.ok) {
+          set({ busy: false, error: formatError(result.error) });
+          return;
+        }
+        if (result.data.key === 'language') {
+          set({
+            busy: false,
+            language: result.data.value,
+            notice:
+              result.data.value === 'ar'
+                ? 'تم حفظ تفضيل اللغة العربية.'
+                : 'Language preference saved.',
+          });
+        }
+      } catch (error) {
+        set({
+          busy: false,
+          error: error instanceof Error ? error.message : 'Unable to save the language preference.',
         });
       }
     },
@@ -483,17 +624,22 @@ export const useHayatStore = create<HayatState>((set, get) => {
           set({ busy: false, error: formatError(result.error) });
           return;
         }
-        const [statusRes, themeRes] = await Promise.all([
+        const [statusRes, themeRes, languageRes] = await Promise.all([
           getHayatApi().getSystemStatus(),
           getHayatApi().getSetting('theme'),
+          getHayatApi().getSetting('language'),
         ]);
         const parsedTheme = themeRes.ok ? ThemeSchema.safeParse(themeRes.data.value) : null;
+        const parsedLanguage = languageRes.ok
+          ? LanguageSchema.safeParse(languageRes.data.value)
+          : null;
         await fetchDomainState();
         set((state) => ({
           busy: false,
           notice: 'Backup restored and verified.',
           status: statusRes.ok ? statusRes.data : state.status,
           theme: parsedTheme?.success ? parsedTheme.data : state.theme,
+          language: parsedLanguage?.success ? parsedLanguage.data : state.language,
         }));
       } catch (error) {
         set({
@@ -681,5 +827,57 @@ export const useHayatStore = create<HayatState>((set, get) => {
       ),
     rejectAiAction: (actionId) =>
       runMutation(() => getHayatApi().rejectAiAction(actionId), 'AI suggestion rejected.'),
+
+    createAppCategory: (input) =>
+      runMutation(() => getHayatApi().createAppCategory(input), 'App category created.'),
+    updateAppCategory: (input) =>
+      runMutation(() => getHayatApi().updateAppCategory(input), 'App category updated.'),
+    logScreenTime: (input) =>
+      runMutation(() => getHayatApi().logScreenTime(input), 'Screen time logged.'),
+    importScreenTime: (input) =>
+      runMutation(() => getHayatApi().importScreenTime(input), 'Screen time records imported.'),
+    deleteScreenTime: (id) =>
+      runMutation(() => getHayatApi().deleteScreenTime(id), 'Screen time record deleted.'),
+    logDistraction: (input) =>
+      runMutation(() => getHayatApi().logDistraction(input), 'Distraction logged.'),
+    deleteDistraction: (id) =>
+      runMutation(() => getHayatApi().deleteDistraction(id), 'Distraction removed.'),
+    startPhoneFreeSession: (input = {}) =>
+      runMutation(() => getHayatApi().startPhoneFreeSession(input), 'Phone-free session started.'),
+    stopPhoneFreeSession: (input) =>
+      runMutation(() => getHayatApi().stopPhoneFreeSession(input), 'Phone-free session updated.'),
+    setUsageLimit: (input) =>
+      runMutation(() => getHayatApi().setUsageLimit(input), 'Daily usage target saved.'),
+    deleteUsageLimit: (id) =>
+      runMutation(() => getHayatApi().deleteUsageLimit(id), 'Usage target removed.'),
+    createReductionPlan: (input) =>
+      runMutation(() => getHayatApi().createReductionPlan(input), 'Reduction plan created.'),
+    updateReductionPlan: (input) =>
+      runMutation(() => getHayatApi().updateReductionPlan(input), 'Reduction plan updated.'),
+
+    createJournalEntry: (input) =>
+      runMutation(() => getHayatApi().createJournalEntry(input), 'Journal entry saved.'),
+    updateJournalEntry: (input) =>
+      runMutation(() => getHayatApi().updateJournalEntry(input), 'Journal entry updated.'),
+    deleteJournalEntry: (id) =>
+      runMutation(() => getHayatApi().deleteJournalEntry(id), 'Journal entry deleted.'),
+    createGratitudeEntry: (input) =>
+      runMutation(() => getHayatApi().createGratitudeEntry(input), 'Gratitude entry added.'),
+    deleteGratitudeEntry: (id) =>
+      runMutation(() => getHayatApi().deleteGratitudeEntry(id), 'Gratitude entry removed.'),
+    createReflectionReview: (input) =>
+      runMutation(() => getHayatApi().createReflectionReview(input), 'Reflection review saved.'),
+    updateReflectionReview: (input) =>
+      runMutation(() => getHayatApi().updateReflectionReview(input), 'Reflection review updated.'),
+    deleteReflectionReview: (id) =>
+      runMutation(() => getHayatApi().deleteReflectionReview(id), 'Reflection review deleted.'),
+    generateReviewDraft: (input) =>
+      runMutation(() => getHayatApi().generateReviewDraft(input), 'Review draft generated.'),
+    createPersonalNote: (input) =>
+      runMutation(() => getHayatApi().createPersonalNote(input), 'Personal note saved.'),
+    updatePersonalNote: (input) =>
+      runMutation(() => getHayatApi().updatePersonalNote(input), 'Personal note updated.'),
+    deletePersonalNote: (id) =>
+      runMutation(() => getHayatApi().deletePersonalNote(id), 'Personal note deleted.'),
   };
 });

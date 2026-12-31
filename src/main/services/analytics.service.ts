@@ -13,6 +13,7 @@ import type { LifeRepository } from '../repositories/life.repository';
 import type { PlannerRepository } from '../repositories/planner.repository';
 import type { ProjectsRepository } from '../repositories/projects.repository';
 import type { TasksRepository } from '../repositories/tasks.repository';
+import type { WellbeingRepository } from '../repositories/wellbeing.repository';
 import {
   addDaysToIsoDate,
   formatLocalIsoDate,
@@ -63,6 +64,7 @@ export class AnalyticsService {
     private readonly projectsService: ProjectsService,
     private readonly habitsService: HabitsService,
     private readonly getToday: () => string = () => formatLocalIsoDate(),
+    private readonly wellbeingRepository?: WellbeingRepository,
   ) {}
 
   getReport(input: IpcRequest<typeof IPC_CHANNELS.ANALYTICS_GET_REPORT>): AnalyticsReport {
@@ -152,7 +154,36 @@ export class AnalyticsService {
         completedTasks: 0,
         scheduledHabits: 0,
         completedHabits: 0,
+        screenTimeMinutes: 0,
       });
+    }
+
+    const screenTimeLogs = this.wellbeingRepository
+      ? this.wellbeingRepository
+          .listScreenTimeLogs()
+          .filter((l) => l.logDate >= startDate && l.logDate <= endDate)
+      : [];
+    const distractionsInRange = this.wellbeingRepository
+      ? this.wellbeingRepository
+          .listDistractions()
+          .filter((d) => d.logDate >= startDate && d.logDate <= endDate)
+      : [];
+    const phoneFreeInRange = this.wellbeingRepository
+      ? this.wellbeingRepository.listPhoneFreeSessions(200).filter((s) => {
+          if (s.status !== 'completed') return false;
+          const d = formatLocalIsoDate(new Date(s.startedAt));
+          return d >= startDate && d <= endDate;
+        })
+      : [];
+
+    for (const log of screenTimeLogs) {
+      const point = dailyMap.get(log.logDate);
+      if (point) {
+        dailyMap.set(log.logDate, {
+          ...point,
+          screenTimeMinutes: point.screenTimeMinutes + log.durationMinutes,
+        });
+      }
     }
 
     for (const block of filteredBlocks) {
@@ -502,6 +533,23 @@ export class AnalyticsService {
         habitCheckIns: monthHabitCheckIns,
         topLifeAreaName,
         attentionNeededAreaName,
+      },
+      screenTimeSummary: {
+        totalMinutes: screenTimeLogs.reduce((acc, l) => acc + l.durationMinutes, 0),
+        recordedMinutes: screenTimeLogs
+          .filter((l) => l.measurementKind === 'recorded')
+          .reduce((acc, l) => acc + l.durationMinutes, 0),
+        estimatedMinutes: screenTimeLogs
+          .filter((l) => l.measurementKind === 'estimated')
+          .reduce((acc, l) => acc + l.durationMinutes, 0),
+        manualMinutes: screenTimeLogs
+          .filter((l) => l.source === 'manual')
+          .reduce((acc, l) => acc + l.durationMinutes, 0),
+        importedMinutes: screenTimeLogs
+          .filter((l) => l.source === 'imported')
+          .reduce((acc, l) => acc + l.durationMinutes, 0),
+        phoneFreeMinutes: phoneFreeInRange.reduce((acc, s) => acc + s.actualMinutes, 0),
+        distractionCount: distractionsInRange.length,
       },
     };
   }

@@ -12,12 +12,14 @@ import { AiRepository } from './repositories/ai.repository';
 import { FocusRepository } from './repositories/focus.repository';
 import { GoalsRepository } from './repositories/goals.repository';
 import { HabitsRepository } from './repositories/habits.repository';
+import { JournalRepository } from './repositories/journal.repository';
 import { LifeRepository } from './repositories/life.repository';
 import { PlannerRepository } from './repositories/planner.repository';
 import { ProjectsRepository } from './repositories/projects.repository';
 import { SettingsRepository } from './repositories/settings.repository';
 import { SystemStatusRepository } from './repositories/system-status.repository';
 import { TasksRepository } from './repositories/tasks.repository';
+import { WellbeingRepository } from './repositories/wellbeing.repository';
 import { ElectronSecretStore } from './security/secrets';
 import { AiService } from './services/ai.service';
 import { AnalyticsService } from './services/analytics.service';
@@ -25,12 +27,14 @@ import { AppStatusService } from './services/app-status.service';
 import { FocusService } from './services/focus.service';
 import { GoalsService } from './services/goals.service';
 import { HabitsService } from './services/habits.service';
+import { JournalService } from './services/journal.service';
 import { LifeService } from './services/life.service';
 import { OverviewService } from './services/overview.service';
 import { PlannerService } from './services/planner.service';
 import { ProjectsService } from './services/projects.service';
 import { SettingsService } from './services/settings.service';
 import { TasksService } from './services/tasks.service';
+import { WellbeingService } from './services/wellbeing.service';
 import { createMainWindow } from './window';
 import type { RendererOriginPolicy } from './security/navigation';
 
@@ -104,6 +108,8 @@ if (!app.requestSingleInstanceLock()) {
       const plannerRepository = new PlannerRepository(handle);
       const focusRepository = new FocusRepository(handle);
       const habitsRepository = new HabitsRepository(handle);
+      const wellbeingRepository = new WellbeingRepository(handle);
+      const journalRepository = new JournalRepository(handle);
 
       const lifeService = new LifeService(lifeRepository, goalsRepository, tasksRepository);
       const goalsService = new GoalsService(goalsRepository, lifeRepository);
@@ -117,6 +123,15 @@ if (!app.requestSingleInstanceLock()) {
       plannerService.initializeDefaults();
       const focusService = new FocusService(focusRepository, tasksRepository);
       const habitsService = new HabitsService(habitsRepository, lifeRepository);
+      const wellbeingService = new WellbeingService(wellbeingRepository);
+      const journalService = new JournalService(
+        journalRepository,
+        lifeRepository,
+        tasksRepository,
+        focusRepository,
+        habitsRepository,
+        wellbeingRepository,
+      );
 
       const overviewService = new OverviewService(
         lifeService,
@@ -138,6 +153,8 @@ if (!app.requestSingleInstanceLock()) {
         goalsService,
         projectsService,
         habitsService,
+        undefined,
+        wellbeingRepository,
       );
 
       const aiRepository = new AiRepository(handle);
@@ -150,6 +167,8 @@ if (!app.requestSingleInstanceLock()) {
         habitsService,
         overviewService,
         analyticsService,
+        wellbeingService,
+        journalService,
       });
       const aiService = new AiService(
         aiRepository,
@@ -235,6 +254,44 @@ if (!app.requestSingleInstanceLock()) {
         [IPC_CHANNELS.AI_APPROVE_ACTION]: ({ actionId, approve }) =>
           aiService.approveAction(actionId, approve),
         [IPC_CHANNELS.AI_REJECT_ACTION]: ({ actionId }) => aiService.rejectAction(actionId),
+
+        [IPC_CHANNELS.WELLBEING_GET_OVERVIEW]: (input) => wellbeingService.getOverview(input),
+        [IPC_CHANNELS.WELLBEING_CREATE_CATEGORY]: (input) => wellbeingService.createCategory(input),
+        [IPC_CHANNELS.WELLBEING_UPDATE_CATEGORY]: (input) => wellbeingService.updateCategory(input),
+        [IPC_CHANNELS.WELLBEING_LOG_SCREEN_TIME]: (input) => wellbeingService.logScreenTime(input),
+        [IPC_CHANNELS.WELLBEING_IMPORT_SCREEN_TIME]: (input) =>
+          wellbeingService.importScreenTime(input),
+        [IPC_CHANNELS.WELLBEING_DELETE_SCREEN_TIME]: ({ id }) =>
+          wellbeingService.deleteScreenTime(id),
+        [IPC_CHANNELS.WELLBEING_LOG_DISTRACTION]: (input) => wellbeingService.logDistraction(input),
+        [IPC_CHANNELS.WELLBEING_DELETE_DISTRACTION]: ({ id }) =>
+          wellbeingService.deleteDistraction(id),
+        [IPC_CHANNELS.WELLBEING_START_PHONE_FREE]: (input) =>
+          wellbeingService.startPhoneFreeSession(input),
+        [IPC_CHANNELS.WELLBEING_STOP_PHONE_FREE]: (input) =>
+          wellbeingService.stopPhoneFreeSession(input),
+        [IPC_CHANNELS.WELLBEING_SET_USAGE_LIMIT]: (input) => wellbeingService.setUsageLimit(input),
+        [IPC_CHANNELS.WELLBEING_DELETE_USAGE_LIMIT]: ({ id }) =>
+          wellbeingService.deleteUsageLimit(id),
+        [IPC_CHANNELS.WELLBEING_CREATE_REDUCTION_PLAN]: (input) =>
+          wellbeingService.createReductionPlan(input),
+        [IPC_CHANNELS.WELLBEING_UPDATE_REDUCTION_PLAN]: (input) =>
+          wellbeingService.updateReductionPlan(input),
+
+        [IPC_CHANNELS.JOURNAL_GET_OVERVIEW]: (input) => journalService.getOverview(input),
+        [IPC_CHANNELS.JOURNAL_CREATE_ENTRY]: (input) => journalService.createEntry(input),
+        [IPC_CHANNELS.JOURNAL_UPDATE_ENTRY]: (input) => journalService.updateEntry(input),
+        [IPC_CHANNELS.JOURNAL_DELETE_ENTRY]: ({ id }) => journalService.deleteEntry(id),
+        [IPC_CHANNELS.JOURNAL_CREATE_GRATITUDE]: (input) => journalService.createGratitude(input),
+        [IPC_CHANNELS.JOURNAL_DELETE_GRATITUDE]: ({ id }) => journalService.deleteGratitude(id),
+        [IPC_CHANNELS.JOURNAL_CREATE_REVIEW]: (input) => journalService.createReview(input),
+        [IPC_CHANNELS.JOURNAL_UPDATE_REVIEW]: (input) => journalService.updateReview(input),
+        [IPC_CHANNELS.JOURNAL_DELETE_REVIEW]: ({ id }) => journalService.deleteReview(id),
+        [IPC_CHANNELS.JOURNAL_GENERATE_REVIEW_DRAFT]: (input) =>
+          journalService.generateReviewDraft(input),
+        [IPC_CHANNELS.JOURNAL_CREATE_NOTE]: (input) => journalService.createNote(input),
+        [IPC_CHANNELS.JOURNAL_UPDATE_NOTE]: (input) => journalService.updateNote(input),
+        [IPC_CHANNELS.JOURNAL_DELETE_NOTE]: ({ id }) => journalService.deleteNote(id),
       };
 
       registerIpcHandlers(services, policy);

@@ -6,8 +6,10 @@ import {
   GoalPrioritySchema,
   HabitRecurrenceRuleSchema,
   IsoDateSchema,
+  JournalMoodSchema,
   LifeCreateAreaRequestSchema,
   ProjectStatusSchema,
+  ReflectionReviewTypeSchema,
   TaskPrioritySchema,
   TaskStatusSchema,
   type AiPermissionTier,
@@ -17,11 +19,13 @@ import type { AnalyticsService } from '../services/analytics.service';
 import { addDaysToIsoDate, formatLocalIsoDate } from '../services/date-utils';
 import type { GoalsService } from '../services/goals.service';
 import type { HabitsService } from '../services/habits.service';
+import type { JournalService } from '../services/journal.service';
 import type { LifeService } from '../services/life.service';
 import type { OverviewService } from '../services/overview.service';
 import type { PlannerService } from '../services/planner.service';
 import type { ProjectsService } from '../services/projects.service';
 import type { TasksService } from '../services/tasks.service';
+import type { WellbeingService } from '../services/wellbeing.service';
 
 export interface HayatMcpServices {
   readonly lifeService: LifeService;
@@ -32,6 +36,8 @@ export interface HayatMcpServices {
   readonly habitsService: HabitsService;
   readonly overviewService: OverviewService;
   readonly analyticsService: AnalyticsService;
+  readonly wellbeingService?: WellbeingService;
+  readonly journalService?: JournalService;
 }
 
 export const HAYAT_MCP_TOOLS: ReadonlyArray<AiToolInfo> = [
@@ -68,6 +74,18 @@ export const HAYAT_MCP_TOOLS: ReadonlyArray<AiToolInfo> = [
   {
     name: 'analyze_productivity',
     description: 'Analyzes planned vs. actual hours, overdue tasks, and life-area balance.',
+    permissionTier: 'read',
+  },
+  {
+    name: 'get_wellbeing_summary',
+    description:
+      'Retrieves digital wellbeing screen time, targets, distractions, and phone-free sessions.',
+    permissionTier: 'read',
+  },
+  {
+    name: 'get_journal_summary',
+    description:
+      'Retrieves recent journal entries, mood/energy trends, gratitude, reviews, and notes.',
     permissionTier: 'read',
   },
   {
@@ -108,6 +126,17 @@ export const HAYAT_MCP_TOOLS: ReadonlyArray<AiToolInfo> = [
   {
     name: 'create_habit',
     description: 'Creates a new tracked habit after user approval.',
+    permissionTier: 'reversible_write',
+  },
+  {
+    name: 'create_journal_entry',
+    description: 'Creates a journal reflection entry after user approval.',
+    permissionTier: 'reversible_write',
+  },
+  {
+    name: 'generate_review_draft',
+    description:
+      'Generates and stores a periodic review draft from real metrics after user approval.',
     permissionTier: 'reversible_write',
   },
 ];
@@ -190,6 +219,23 @@ export const MCP_ACTION_PAYLOAD_SCHEMAS = {
       recurrenceRule: HabitRecurrenceRuleSchema.optional(),
       targetValue: z.number().positive().max(10000).optional(),
       unit: z.string().trim().min(1).max(30).optional(),
+    })
+    .strict(),
+  create_journal_entry: z
+    .object({
+      entryDate: IsoDateSchema.optional(),
+      title: z.string().trim().max(160).optional(),
+      content: z.string().trim().min(1).max(10000),
+      mood: JournalMoodSchema.nullable().optional(),
+      energyLevel: z.number().int().min(1).max(5).nullable().optional(),
+      dailyReflection: z.string().trim().max(4000).optional(),
+    })
+    .strict(),
+  generate_review_draft: z
+    .object({
+      reviewType: ReflectionReviewTypeSchema,
+      startDate: IsoDateSchema,
+      endDate: IsoDateSchema,
     })
     .strict(),
 } as const;
@@ -320,6 +366,46 @@ export class HayatMcpHost {
       },
     );
 
+    this.server.registerTool(
+      'get_wellbeing_summary',
+      {
+        description:
+          'Retrieves digital wellbeing screen time, limits, distractions, and phone-free sessions.',
+        inputSchema: z
+          .object({
+            startDate: IsoDateSchema.optional(),
+            endDate: IsoDateSchema.optional(),
+          })
+          .strict(),
+      },
+      async (args) => {
+        if (!this.services.wellbeingService) {
+          throw new Error('Wellbeing service is not wired.');
+        }
+        return toJsonToolResult(this.services.wellbeingService.getOverview(args));
+      },
+    );
+
+    this.server.registerTool(
+      'get_journal_summary',
+      {
+        description:
+          'Retrieves journal entries, gratitude entries, periodic reviews, and personal notes.',
+        inputSchema: z
+          .object({
+            search: z.string().optional(),
+            reviewType: ReflectionReviewTypeSchema.optional(),
+          })
+          .strict(),
+      },
+      async (args) => {
+        if (!this.services.journalService) {
+          throw new Error('Journal service is not wired.');
+        }
+        return toJsonToolResult(this.services.journalService.getOverview(args));
+      },
+    );
+
     // Action tools (executed via MCP only after explicit user approval)
     this.server.registerTool(
       'create_life_area',
@@ -397,6 +483,34 @@ export class HayatMcpHost {
         inputSchema: MCP_ACTION_PAYLOAD_SCHEMAS.create_habit,
       },
       async (args) => toJsonToolResult(this.services.habitsService.createHabit(args)),
+    );
+
+    this.server.registerTool(
+      'create_journal_entry',
+      {
+        description: 'Creates a journal reflection entry.',
+        inputSchema: MCP_ACTION_PAYLOAD_SCHEMAS.create_journal_entry,
+      },
+      async (args) => {
+        if (!this.services.journalService) {
+          throw new Error('Journal service is not wired.');
+        }
+        return toJsonToolResult(this.services.journalService.createEntry(args));
+      },
+    );
+
+    this.server.registerTool(
+      'generate_review_draft',
+      {
+        description: 'Generates a periodic review draft from real persisted records.',
+        inputSchema: MCP_ACTION_PAYLOAD_SCHEMAS.generate_review_draft,
+      },
+      async (args) => {
+        if (!this.services.journalService) {
+          throw new Error('Journal service is not wired.');
+        }
+        return toJsonToolResult(this.services.journalService.generateReviewDraft(args));
+      },
     );
   }
 

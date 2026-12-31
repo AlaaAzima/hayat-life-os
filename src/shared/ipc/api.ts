@@ -188,4 +188,87 @@ export interface HayatApi {
   rejectAiAction(
     actionId: string,
   ): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.AI_REJECT_ACTION>>>;
+
+  getWellbeingOverview(
+    input?: IpcRequest<typeof IPC_CHANNELS.WELLBEING_GET_OVERVIEW>,
+  ): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.WELLBEING_GET_OVERVIEW>>>;
+  createAppCategory(
+    input: IpcRequest<typeof IPC_CHANNELS.WELLBEING_CREATE_CATEGORY>,
+  ): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.WELLBEING_CREATE_CATEGORY>>>;
+  updateAppCategory(
+    input: IpcRequest<typeof IPC_CHANNELS.WELLBEING_UPDATE_CATEGORY>,
+  ): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.WELLBEING_UPDATE_CATEGORY>>>;
+  logScreenTime(
+    input: IpcRequest<typeof IPC_CHANNELS.WELLBEING_LOG_SCREEN_TIME>,
+  ): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.WELLBEING_LOG_SCREEN_TIME>>>;
+  importScreenTime(
+    input: IpcRequest<typeof IPC_CHANNELS.WELLBEING_IMPORT_SCREEN_TIME>,
+  ): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.WELLBEING_IMPORT_SCREEN_TIME>>>;
+  deleteScreenTime(
+    id: string,
+  ): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.WELLBEING_DELETE_SCREEN_TIME>>>;
+  logDistraction(
+    input: IpcRequest<typeof IPC_CHANNELS.WELLBEING_LOG_DISTRACTION>,
+  ): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.WELLBEING_LOG_DISTRACTION>>>;
+  deleteDistraction(
+    id: string,
+  ): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.WELLBEING_DELETE_DISTRACTION>>>;
+  startPhoneFreeSession(
+    input?: IpcRequest<typeof IPC_CHANNELS.WELLBEING_START_PHONE_FREE>,
+  ): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.WELLBEING_START_PHONE_FREE>>>;
+  stopPhoneFreeSession(
+    input: IpcRequest<typeof IPC_CHANNELS.WELLBEING_STOP_PHONE_FREE>,
+  ): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.WELLBEING_STOP_PHONE_FREE>>>;
+  setUsageLimit(
+    input: IpcRequest<typeof IPC_CHANNELS.WELLBEING_SET_USAGE_LIMIT>,
+  ): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.WELLBEING_SET_USAGE_LIMIT>>>;
+  deleteUsageLimit(
+    id: string,
+  ): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.WELLBEING_DELETE_USAGE_LIMIT>>>;
+  createReductionPlan(
+    input: IpcRequest<typeof IPC_CHANNELS.WELLBEING_CREATE_REDUCTION_PLAN>,
+  ): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.WELLBEING_CREATE_REDUCTION_PLAN>>>;
+  updateReductionPlan(
+    input: IpcRequest<typeof IPC_CHANNELS.WELLBEING_UPDATE_REDUCTION_PLAN>,
+  ): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.WELLBEING_UPDATE_REDUCTION_PLAN>>>;
+
+  getJournalOverview(
+    input?: IpcRequest<typeof IPC_CHANNELS.JOURNAL_GET_OVERVIEW>,
+  ): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.JOURNAL_GET_OVERVIEW>>>;
+  createJournalEntry(
+    input: IpcRequest<typeof IPC_CHANNELS.JOURNAL_CREATE_ENTRY>,
+  ): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.JOURNAL_CREATE_ENTRY>>>;
+  updateJournalEntry(
+    input: IpcRequest<typeof IPC_CHANNELS.JOURNAL_UPDATE_ENTRY>,
+  ): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.JOURNAL_UPDATE_ENTRY>>>;
+  deleteJournalEntry(
+    id: string,
+  ): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.JOURNAL_DELETE_ENTRY>>>;
+  createGratitudeEntry(
+    input: IpcRequest<typeof IPC_CHANNELS.JOURNAL_CREATE_GRATITUDE>,
+  ): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.JOURNAL_CREATE_GRATITUDE>>>;
+  deleteGratitudeEntry(
+    id: string,
+  ): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.JOURNAL_DELETE_GRATITUDE>>>;
+  createReflectionReview(
+    input: IpcRequest<typeof IPC_CHANNELS.JOURNAL_CREATE_REVIEW>,
+  ): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.JOURNAL_CREATE_REVIEW>>>;
+  updateReflectionReview(
+    input: IpcRequest<typeof IPC_CHANNELS.JOURNAL_UPDATE_REVIEW>,
+  ): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.JOURNAL_UPDATE_REVIEW>>>;
+  deleteReflectionReview(
+    id: string,
+  ): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.JOURNAL_DELETE_REVIEW>>>;
+  generateReviewDraft(
+    input: IpcRequest<typeof IPC_CHANNELS.JOURNAL_GENERATE_REVIEW_DRAFT>,
+  ): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.JOURNAL_GENERATE_REVIEW_DRAFT>>>;
+  createPersonalNote(
+    input: IpcRequest<typeof IPC_CHANNELS.JOURNAL_CREATE_NOTE>,
+  ): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.JOURNAL_CREATE_NOTE>>>;
+  updatePersonalNote(
+    input: IpcRequest<typeof IPC_CHANNELS.JOURNAL_UPDATE_NOTE>,
+  ): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.JOURNAL_UPDATE_NOTE>>>;
+  deletePersonalNote(
+    id: string,
+  ): Promise<IpcResult<IpcResponse<typeof IPC_CHANNELS.JOURNAL_DELETE_NOTE>>>;
 }
